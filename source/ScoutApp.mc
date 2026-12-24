@@ -1,5 +1,4 @@
 using Toybox.Application;
-using Toybox.Attention;
 using Toybox.BluetoothLowEnergy as Ble;
 using Toybox.Cryptography;
 using Toybox.Graphics;
@@ -8,6 +7,7 @@ using Toybox.Math;
 using Toybox.StringUtil;
 using Toybox.System;
 using Toybox.Time;
+using Toybox.Time.Gregorian;
 using Toybox.Timer;
 using Toybox.WatchUi;
 
@@ -36,29 +36,6 @@ class ScoutApp extends Application.AppBase {
     }
 }
 
-class ScoutBacklightController {
-    var deadline;
-
-    function initialize() {
-        deadline = 0;
-    }
-
-    function light() {
-        deadline = System.getTimer() + 10000;
-        if (!ScoutClock.get().isScheduled("backlight")) { tick(); }
-    }
-
-    function tick() {
-        if (System.getTimer() - deadline >= 0) { return; }
-        try {
-            Attention.backlight(true);
-            ScoutClock.get().schedule("backlight", 1000, method(:tick));
-        } catch (exception) {
-            ScoutLog.println("BL" + exception);
-        }
-    }
-}
-
 class ScoutInputDelegate extends WatchUi.InputDelegate {
     function initialize() {
         InputDelegate.initialize();
@@ -66,11 +43,18 @@ class ScoutInputDelegate extends WatchUi.InputDelegate {
 
     function onKey(keyEvent) {
         if (keyEvent.getKey() == WatchUi.KEY_ENTER) {
-            ScoutView.lightBacklight();
             if (ScoutView.dashboardShown) { ScoutScreens.pushMenu(); }
             return true;
         }
+        if (keyEvent.getKey() == WatchUi.KEY_DOWN || keyEvent.getKey() == WatchUi.KEY_UP) {
+            return ScoutView.turnPage();
+        }
         return false;
+    }
+
+    function onSwipe(swipeEvent) {
+        var direction = swipeEvent.getDirection();
+        return (direction == WatchUi.SWIPE_UP || direction == WatchUi.SWIPE_DOWN) && ScoutView.turnPage();
     }
 }
 
@@ -258,7 +242,6 @@ class ScoutBleDelegate extends Ble.BleDelegate {
         var name = connectedDevice.getName();
         ScoutLog.println("LS");
         if (isConnectedState) {
-            ScoutView.lightBacklight();
         } else if (state == Ble.CONNECTION_STATE_DISCONNECTED) {
             ScoutView.onSavedAuthLinkLost();
             ScoutView.onLinkLost();
@@ -294,7 +277,6 @@ class ScoutBleDelegate extends Ble.BleDelegate {
         if (isAuth && ScoutView.isFreshKeksActive()) {
             ScoutView.handleFreshKeksAuthMessage(value);
             if (ScoutView.keksRoundReceiving()) { return; }
-            ScoutView.lightBacklight();
             WatchUi.requestUpdate();
             return;
         }
@@ -357,7 +339,6 @@ class ScoutBleDelegate extends Ble.BleDelegate {
             }
         }
         if (ScoutView.isFreshKeksActive() && ScoutView.UUID_EXTRA.equals(uuid)) { return; }
-        ScoutView.lightBacklight();
         WatchUi.requestUpdate();
     }
 
@@ -400,7 +381,6 @@ class ScoutBleDelegate extends Ble.BleDelegate {
             }
         }
         ScoutLog.println("WR" + ScoutView.shortUuid(uuid) + ":" + status);
-        ScoutView.lightBacklight();
     }
 
     function onDescriptorRead(descriptor, status, value) {
@@ -1017,11 +997,7 @@ class ScoutBondRetry {
 
 class ScoutView extends WatchUi.View {
     static var scanning = false;
-    static var backlightController = new ScoutBacklightController();
 
-    static function lightBacklight() {
-        backlightController.light();
-    }
     static var scanStatus = "ENTER: SCAN";
     static var deviceCount = 0;
     static var seenResults = [];
@@ -1341,7 +1317,6 @@ class ScoutView extends WatchUi.View {
         missedWakes = 0;
         targetScanResult = scanResult;
         targetRssi = rssi;
-        lightBacklight();
         retryScanActive = false;
         awaitingConnect = true;
         scanStatus = "G7 FOUND";
@@ -3468,20 +3443,6 @@ class ScoutView extends WatchUi.View {
         return ScoutClock.get().remainingMs("connection");
     }
 
-    static function drawStatusText(dc, centerX, y, maxWidth, text) {
-        var fonts = retryRemainingMs() >= 0 ?
-            [Graphics.FONT_TINY, Graphics.FONT_XTINY] :
-            [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
-        var font = fonts[fonts.size() - 1];
-        for (var i = 0; i < fonts.size(); i += 1) {
-            if (dc.getTextWidthInPixels(text, fonts[i]) <= maxWidth) {
-                font = fonts[i];
-                break;
-            }
-        }
-        dc.drawText(centerX, y, font, text, Graphics.TEXT_JUSTIFY_CENTER);
-    }
-
     static function statusTextForUi() {
         if (sessionTerminal) { return scanStatus; }
         if (connectionInFlight) { return "CONNECTING"; }
@@ -3504,39 +3465,6 @@ class ScoutView extends WatchUi.View {
             return "DISPLAY ONLY";
         }
         return scanStatus;
-    }
-
-    static function statusRowText() {
-        var text = statusTextForUi();
-        var age = effectiveGlucoseAgeSeconds();
-        if (glucoseHasValue && age >= 0) {
-            if (age < 60) {
-                text += "  <1m";
-            } else if (age >= 3600) {
-                text += "  " + (age / 3600).toNumber() + "h";
-            } else {
-                text += "  " + (age / 60).toNumber() + "m";
-            }
-        }
-        return text;
-    }
-
-    static function drawTrendIndicator(dc, x, y) {
-        var middleY = y + 7;
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        if (glucoseTrendDirection > 0) {
-            dc.drawLine(x, middleY + 5, x, middleY - 4);
-            dc.drawLine(x, middleY - 4, x - 4, middleY);
-            dc.drawLine(x, middleY - 4, x + 4, middleY);
-        } else if (glucoseTrendDirection < 0) {
-            dc.drawLine(x, middleY - 4, x, middleY + 5);
-            dc.drawLine(x, middleY + 5, x - 4, middleY + 1);
-            dc.drawLine(x, middleY + 5, x + 4, middleY + 1);
-        } else {
-            dc.drawLine(x - 5, middleY, x + 4, middleY);
-            dc.drawLine(x + 4, middleY, x, middleY - 3);
-            dc.drawLine(x + 4, middleY, x, middleY + 3);
-        }
     }
 
     static const UI_REFRESH_MS = 1000;
@@ -3649,29 +3577,78 @@ class ScoutView extends WatchUi.View {
             ":" + (device != null && device.isConnected()));
     }
 
-    function onUpdate(dc) {
-        var width = dc.getWidth();
-        var height = dc.getHeight();
-        var centerX = width / 2;
+    // Page 0 shows only the glucose number, as large as the screen allows. Page 1 shows everything else.
+    static var page = 0;
+    static var bigFont = null;
 
+    static function turnPage() {
+        if (!dashboardShown) { return false; }
+        page = page == 0 ? 1 : 0;
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    function onUpdate(dc) {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-
-        var showValue = hasCurrentGlucose();
-        dc.setColor(showValue ? Graphics.COLOR_RED : Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.drawText(centerX, height * 0.07, Graphics.FONT_NUMBER_HOT,
-            showValue ? ("" + glucoseValue) : "--", Graphics.TEXT_JUSTIFY_CENTER);
-
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.drawText(centerX - 8, height * 0.32, Graphics.FONT_SMALL,
-            "mg/dL", Graphics.TEXT_JUSTIFY_CENTER);
-        if (showValue && previousGlucoseValue >= 0) {
-            drawTrendIndicator(dc, centerX + 35, height * 0.32);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        if (page == 0) {
+            drawBig(dc, dc.getWidth(), dc.getHeight());
+        } else {
+            drawDetails(dc, dc.getWidth(), dc.getHeight());
         }
+    }
 
-        dc.drawLine(width * 0.22, height * 0.46, width * 0.78, height * 0.46);
-        dc.drawText(centerX, height * 0.49, Graphics.FONT_NUMBER_MILD,
-            timestamp(), Graphics.TEXT_JUSTIFY_CENTER);
-        drawStatusText(dc, centerX, height * 0.71, width * 0.72, statusRowText());
+    // The widest digits that still leave room for three of them.
+    static function pickBigFont(dc) {
+        var fonts = [Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_THAI_HOT];
+        if (dc.getWidth() >= 240) {
+            try { fonts.add(WatchUi.loadResource(Rez.Fonts.GiantDigits)); } catch (e) { }
+        }
+        var best = Graphics.FONT_NUMBER_MILD;
+        var bestWidth = 0;
+        for (var i = 0; i < fonts.size(); i += 1) {
+            var width = dc.getTextWidthInPixels("000", fonts[i]);
+            if (width <= dc.getWidth() * 0.9 && width > bestWidth) {
+                best = fonts[i];
+                bestWidth = width;
+            }
+        }
+        return best;
+    }
+
+    function drawBig(dc, w, h) {
+        if (bigFont == null) { bigFont = pickBigFont(dc); }
+        var showValue = hasCurrentGlucose();
+        dc.drawText(w / 2, showValue ? h * 0.5 : h * 0.46, bigFont, showValue ? "" + glucoseValue : "--",
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (!showValue) { fitted(dc, h * 0.82, w * 0.68, statusTextForUi()); }
+    }
+
+    function drawDetails(dc, w, h) {
+        var showValue = hasCurrentGlucose();
+        var clock = System.getClockTime();
+        fitted(dc, h * 0.13, w * 0.55, twoDigits(clock.hour) + ":" + twoDigits(clock.min));
+        fitted(dc, h * 0.27, w * 0.80, (showValue ? "" + glucoseValue : "--") + " mg/dL");
+        var trend = "--";
+        if (showValue && previousGlucoseValue >= 0) {
+            trend = glucoseTrendDirection > 0 ? "rising" : (glucoseTrendDirection < 0 ? "falling" : "steady");
+        }
+        fitted(dc, h * 0.39, w * 0.88, "trend " + trend);
+        var read = "last reading --";
+        var age = effectiveGlucoseAgeSeconds();
+        if (glucoseHasValue && age >= 0) {
+            var at = Gregorian.info(new Time.Moment(Time.now().value() - age.toNumber()), Time.FORMAT_SHORT);
+            read = "last reading " + twoDigits(at.hour) + ":" + twoDigits(at.min);
+        }
+        fitted(dc, h * 0.51, w * 0.92, read);
+        fitted(dc, h * 0.63, w * 0.88, statusTextForUi());
+        fitted(dc, h * 0.75, w * 0.78, targetName.length() > 0 ? targetName : "no sensor yet");
+        fitted(dc, h * 0.87, w * 0.55, "battery " + System.getSystemStats().battery.toNumber() + "%");
+    }
+
+    function fitted(dc, y, maxWidth, text) {
+        var font = dc.getTextWidthInPixels(text, Graphics.FONT_TINY) <= maxWidth ? Graphics.FONT_TINY : Graphics.FONT_XTINY;
+        dc.drawText(dc.getWidth() / 2, y, font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
