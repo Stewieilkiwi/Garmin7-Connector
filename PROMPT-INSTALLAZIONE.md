@@ -34,6 +34,7 @@ Da sapere:
 - È sperimentale: ha funzionato su un solo orologio, un fēnix 7 Solar, con una versione quasi uguale a questa. La versione pubblicata si compila e supera i controlli, ma non è ancora stata provata su un orologio. Sugli altri modelli può non funzionare.
 - L'orologio usa un posto separato da quello del telefono, quindi l'app Dexcom può restare in uso. Lascia l'impostazione "Watch as Watch".
 - Il primo abbinamento può richiedere diversi minuti e più di un tentativo. Se compare una richiesta di connessione, va accettata.
+- Se l'app non trova più il sensore, spegni e riaccendi l'orologio, poi riapri l'app.
 - Non cambiare il codice che riguarda il collegamento con il sensore e non aggiungere comandi che avviano o fermano il sensore.
 - Se qualcosa va storto, chiedimi che cosa c'è scritto sullo schermo e aiutami a leggere il registro dell'app, togliendo prima i dati personali.
 
