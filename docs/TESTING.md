@@ -15,6 +15,15 @@ This project is an experimental direct BLE client. The log-upload path from the 
 
 A saved key can only be used if this watch previously established or was explicitly provisioned with the matching key. A clean install and a fresh sensor pairing are the preferred initial test for new contributors.
 
+## Reading with the app closed
+
+1. Pair the sensor and wait for a reading with the app open.
+2. Check that **Read when closed** is on, then close the app. Leave the watch within reach of the sensor for at least 15 minutes.
+3. Open the app again: the log should hold one `QW` line (wake-up) and one `QR` line (result) about every five minutes.
+4. `QRok` is a reading. `QRblock` says why the service stopped until the app is opened again: `restart`, `key`, `rejected`, `session` or `collector`.
+
+Report how many wake-ups gave a reading, not only whether one did.
+
 ## Useful diagnostic events
 
 - `CF`: connection attempt failed; includes a generic failure reason and retry delay.

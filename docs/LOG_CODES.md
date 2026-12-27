@@ -97,6 +97,7 @@ Each compact record is `<milliseconds since previous line><two-character code><v
 | `MR` | `G7_MESSAGE_REJECT` | reason="empty" |
 | `NW` | `SCAN_NEW_DEVICE` | deviceIndex, name, rssi |
 | `OB` | `SCAN_DEVICE_SEEN` | name, rssi, hits<br>name, rssi, hits, serviceUuids |
+| `OS` | `APP_CLOSED` | clock |
 | `P1` | `PHONE_CAPABILITIES` | event |
 | `PC` | `PAIRING_CODE_SET` | code, previous, changed, savedKeyCleared, pairingEnabled |
 | `PD` | `GATT_PROFILE_REGISTERED` | uuid, status, count, ready |
@@ -107,6 +108,7 @@ Each compact record is `<milliseconds since previous line><two-character code><v
 | `PK` | `PHONE_KEY_STORED` | keyBytes="16", keySensorKnown |
 | `PL` | `PHONE_LINK_REGISTERED` | (none) |
 | `PM` | `PHONE_MSG` | type, fields |
+| `PP` | `PENDING_CONNECTIONS_RELEASED` | released |
 | `PQ` | `GATT_PROFILE_REGISTER` | requests="2" |
 | `PS` | `GATT_PROFILE_REGISTER_START` | expected="2", timeoutMs="10000" |
 | `PT` | `GATT_PROFILE_REGISTER_TIMEOUT` | count, expected="2", targetQueued |
@@ -121,8 +123,10 @@ Each compact record is `<milliseconds since previous line><two-character code><v
 | `QM` | `KEKS_AUTH_STATUS_MISSING` | note="05-missing"<br>note="05-lost-but-accepted"<br>note="05-late", status, bond |
 | `QN` | `SIGNATURE_PAIR_READY` | ok, elapsedMs, failure |
 | `QO` | `SIGNATURE_PAIR_USED` | ready |
+| `QR` | `BACKGROUND_RESULT` | result, way, tries, missing05, ms<br>note="block", reason<br>note="register", error |
 | `QS` | `KEKS_LATE_WRITE_COMPLETION` | awaiting, isExtraData, status |
 | `QT` | `KEKS_ROUND_RETRY` | linkTries, pacing, statusAndRound<br>note="stop", linkTries |
+| `QW` | `BACKGROUND_WAKE` | clock, tries |
 | `QX` | `FAST_MATH_CHECK` | match, genericMs, fourFastMs, inverseMs |
 | `RK` | `KEKS_ROUND_PACE` | purpose, keepAliveReads, maxReadMs, chainBroken, commandSinceFrameMs |
 | `RP` | `KEKS_PREPARE` | stage, reason, elapsedMs |
