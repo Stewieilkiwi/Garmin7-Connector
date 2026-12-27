@@ -93,7 +93,7 @@ The original input is not modified. Older long-format log lines and unrecognized
 
 ## Reading with the app closed
 
-Once the sensor is paired, the app can be closed. The watch wakes a small background service every five minutes, for up to 30 seconds. It logs in with the saved key, asks for the current reading, stores it and publishes it for watch faces. (Data fields cannot read published values: the Connect IQ compiler does not allow them the `ComplicationSubscriber` permission.) The menu item **Read when closed** turns this on or off; it is on by default.
+Once the sensor is paired, the app can be closed. The watch wakes a small background service every five minutes, for up to 30 seconds. It logs in with the saved key, asks for the current reading, stores it and publishes it for watch faces. (Data fields are a special case: the Connect IQ compiler does not allow them the `ComplicationSubscriber` permission. An optional data field, and what it needs, is in [`campo-dati`](https://github.com/Stewieilkiwi/Garmin7-Connector/tree/main/campo-dati), in Italian.) The menu item **Read when closed** turns this on or off; it is on by default.
 
 The service only uses the watch slot, never starts a new pairing and never sends session commands. It stops until the app is opened again after a rejected login, at the end of the sensor session, or when the watch has restarted. **So open the app once after every restart of the watch.**
 
