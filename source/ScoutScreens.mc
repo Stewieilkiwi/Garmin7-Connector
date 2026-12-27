@@ -21,6 +21,11 @@ module ScoutScreens {
         ScoutClock.get().schedule("screensIdle", IDLE_MS, closer.method(:close));
     }
 
+    function back() {
+        if (depth > 0) { depth -= 1; }
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
+    }
+
     function closeAll() {
         ScoutClock.get().cancel("screensIdle");
         while (depth > 0) {
@@ -100,8 +105,7 @@ class ScoutMenuDelegate extends WatchUi.Menu2InputDelegate {
         ScoutScreens.touch();
         var id = item.getId();
         if (id == :code) {
-            var view = new ScoutCodeView();
-            ScoutScreens.push(view, new ScoutCodeDelegate(view, item), WatchUi.SLIDE_LEFT);
+            ScoutTouch.openCode(item);
         } else if (id == :collector) {
             ScoutCollector.toggle();
             item.setSubLabel(ScoutCollector.label());
@@ -135,6 +139,16 @@ class ScoutCodeView extends WatchUi.View {
 
     static function stepValue(value, step) {
         return (value + 1 + step + 11) % 11 - 1;
+    }
+
+    // A tap works like the keys: above a digit it goes up, below it goes down, on the arrows it leaves or saves.
+    function tapAt(x, y, w, h) {
+        var across = x.toFloat() / w;
+        var down = y.toFloat() / h - 0.5;
+        focus = across < 0.19 ? FOCUS_CANCEL : (across >= 0.81 ? FOCUS_SAVE : 1 + ((across - 0.19) / 0.155).toNumber());
+        if (down.abs() > 0.07) { turn(down < 0 ? 1 : -1); }
+        WatchUi.requestUpdate();
+        return focus == FOCUS_CANCEL || focus == FOCUS_SAVE;
     }
 
     function code() {
@@ -221,6 +235,22 @@ class ScoutCodeDelegate extends WatchUi.InputDelegate {
         menuItem = item;
     }
 
+    function onTap(clickEvent) {
+        ScoutScreens.touch();
+        var at = clickEvent.getCoordinates();
+        var settings = System.getDeviceSettings();
+        if (view.tapAt(at[0], at[1], settings.screenWidth, settings.screenHeight)) { leave(); }
+        return true;
+    }
+
+    function leave() {
+        if (view.focus == ScoutCodeView.FOCUS_CANCEL) {
+            ScoutScreens.back();
+        } else {
+            ScoutTouch.saveCode(view.code(), menuItem);
+        }
+    }
+
     function onKey(keyEvent) {
         ScoutScreens.touch();
         var key = keyEvent.getKey();
@@ -229,20 +259,15 @@ class ScoutCodeDelegate extends WatchUi.InputDelegate {
         } else if (key == WatchUi.KEY_DOWN) {
             view.turn(-1);
         } else if (key == WatchUi.KEY_ENTER) {
-            if (view.focus == ScoutCodeView.FOCUS_CANCEL) {
-                WatchUi.popView(WatchUi.SLIDE_RIGHT);
-            } else if (view.focus == ScoutCodeView.FOCUS_SAVE) {
-                if (ScoutView.savePairingCode(view.code()) && menuItem != null) {
-                    menuItem.setSubLabel(ScoutScreens.codeSubLabel());
-                }
-                WatchUi.popView(WatchUi.SLIDE_RIGHT);
+            if (view.focus == ScoutCodeView.FOCUS_CANCEL || view.focus == ScoutCodeView.FOCUS_SAVE) {
+                leave();
             } else {
                 view.focus += 1;
                 WatchUi.requestUpdate();
             }
         } else if (key == WatchUi.KEY_ESC) {
             if (view.focus == ScoutCodeView.FOCUS_CANCEL) {
-                WatchUi.popView(WatchUi.SLIDE_RIGHT);
+                ScoutScreens.back();
             } else {
                 view.focus -= 1;
                 WatchUi.requestUpdate();
@@ -355,6 +380,15 @@ class ScoutListDelegate extends WatchUi.InputDelegate {
         view = listView;
     }
 
+    function onSwipe(swipeEvent) {
+        ScoutScreens.touch();
+        var direction = swipeEvent.getDirection();
+        if (direction == WatchUi.SWIPE_RIGHT) { ScoutScreens.back(); }
+        if (direction == WatchUi.SWIPE_UP) { view.scroll(3); }
+        if (direction == WatchUi.SWIPE_DOWN) { view.scroll(-3); }
+        return true;
+    }
+
     function onKey(keyEvent) {
         ScoutScreens.touch();
         var key = keyEvent.getKey();
@@ -363,6 +397,9 @@ class ScoutListDelegate extends WatchUi.InputDelegate {
             return true;
         } else if (key == WatchUi.KEY_DOWN) {
             view.scroll(1);
+            return true;
+        } else if (key == WatchUi.KEY_ESC) {
+            ScoutScreens.back();
             return true;
         }
         return false;

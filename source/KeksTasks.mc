@@ -54,7 +54,9 @@ class KeksMathRunner {
         "006-B3943-00", "006-B3944-00", "006-B4312-00", "006-B4313-00",
         "006-B4314-00", "006-B4542-00", "006-B4556-00",
         // fenix 7: "watchdogCount" is 240000 in its SDK 9.2.0 device profile.
-        "006-B3906-00"
+        "006-B3906-00",
+        // vivoactive 5: "watchdogCount": 240000 in its SDK 9.2.0 profile.
+        "006-B4426-00"
     ];
 
     static function tickBudget() {

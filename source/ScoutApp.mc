@@ -37,15 +37,20 @@ class ScoutApp extends Application.AppBase {
 }
 
 class ScoutInputDelegate extends WatchUi.InputDelegate {
+    // A long touch opens the menu, like START or MENU.
+    function onHold(clickEvent) { return openMenu(); }
+
+    function openMenu() {
+        if (ScoutView.dashboardShown) { ScoutScreens.pushMenu(); }
+        return true;
+    }
+
     function initialize() {
         InputDelegate.initialize();
     }
 
     function onKey(keyEvent) {
-        if (keyEvent.getKey() == WatchUi.KEY_ENTER) {
-            if (ScoutView.dashboardShown) { ScoutScreens.pushMenu(); }
-            return true;
-        }
+        if (keyEvent.getKey() == WatchUi.KEY_ENTER || keyEvent.getKey() == WatchUi.KEY_MENU) { return openMenu(); }
         if (keyEvent.getKey() == WatchUi.KEY_DOWN || keyEvent.getKey() == WatchUi.KEY_UP) {
             return ScoutView.turnPage();
         }
@@ -79,8 +84,7 @@ class ScoutSplashView extends WatchUi.View {
         ScoutClock.get().cancel("splash");
         WatchUi.switchToView(new ScoutView(), new ScoutInputDelegate(), WatchUi.SLIDE_IMMEDIATE);
         if (!ScoutView.isUsablePairingCode(ScoutView.getConfiguredPairingCode())) {
-            var codeView = new ScoutCodeView();
-            WatchUi.pushView(codeView, new ScoutCodeDelegate(codeView, null), WatchUi.SLIDE_IMMEDIATE);
+            ScoutTouch.openCode(null);
         }
     }
 
