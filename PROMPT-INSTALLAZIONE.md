@@ -14,7 +14,7 @@ Il codice è pubblico.
 L'app, per orologi con i tasti e con il tocco:
 https://github.com/Stewieilkiwi/Garmin7-Connector/tree/touch-watches
 https://github.com/Stewieilkiwi/Garmin7-Connector/archive/refs/heads/touch-watches.zip
-Quadranti e guide:
+Quadranti, campo dati e guide:
 https://github.com/Stewieilkiwi/Garmin7-Connector/tree/main
 https://github.com/Stewieilkiwi/Garmin7-Connector/archive/refs/heads/main.zip
 
@@ -36,7 +36,7 @@ Se rispondo A, fammi queste domande, una alla volta e senza toccare niente:
 1. Che modello di Garmin hai? Controlla che sia nell'elenco di manifest.xml.
 2. Usi Windows, Mac o Linux?
 3. Hai già fatto il backup dell'orologio? Se no, lo facciamo prima di installare.
-4. Dove vuoi vedere la glicemia: sul quadrante, aprendo l'app, o in tutti e due i posti? Durante le attività Garmin per ora qui non c'è: se la chiedo, dimmelo.
+4. Dove vuoi vedere la glicemia: sul quadrante, aprendo l'app, o in tutti e due i posti? Se la voglio anche durante le attività Garmin c'è un'opzione in più, il campo dati. Prima spiegami in poche parole che cosa si fa: si aggiunge una riga in una copia del programma di Garmin sul mio computer. La licenza di Garmin lo vieta e un aggiornamento può farlo smettere di funzionare. Aggiungilo solo se te lo confermo.
 5. Se la vuoi sul quadrante, quale vuoi usare?
    - Quello che hai adesso: fagli una foto e te lo copio, con la glicemia dentro.
    - Quello che hai adesso, senza cambiarlo: guardo se può mostrare un dato di un'altra app.
@@ -63,9 +63,10 @@ DOPO, UNA COSA ALLA VOLTA
 Solo quando l'app legge. Prima di ogni aggiunta rifai il backup.
 - Sul quadrante che mi copi dalla foto, o su uno pronto: segui PROMPT-QUADRANTE.md del ramo main.
 - Sul quadrante che ho già: funziona solo se quel quadrante lascia scegliere un dato pubblicato da un'altra app. Il dato si chiama «G7» (solo numero) o «CGM» (numero e tendenza). Se non si può, dimmelo e proponimi la copia dalla foto.
+- Durante le attività, solo se ho confermato questa opzione: segui README.md della cartella campo-dati del ramo main.
 
 Da sapere:
-- È sperimentale. Le stesse funzioni girano su un fēnix 7 Solar: abbinamento, lettura ad app chiusa e glicemia sul quadrante. La versione pubblicata è quasi uguale, si compila e supera i controlli, ma non è ancora stata provata su un orologio. Sugli altri modelli può non funzionare.
+- È sperimentale. Le stesse funzioni girano su un fēnix 7 Solar: abbinamento, lettura ad app chiusa, glicemia sul quadrante e campo dati. La versione pubblicata è quasi uguale, si compila e supera i controlli, ma non è ancora stata provata su un orologio. Sugli altri modelli può non funzionare.
 - Il codice scritto col tocco e il quadrante-petali sono stati provati solo nel simulatore Garmin.
 - L'orologio usa un posto separato da quello del telefono, quindi l'app Dexcom può restare in uso. Lascia l'impostazione "Watch as Watch".
 - Il primo abbinamento può richiedere diversi minuti e più di un tentativo. Se compare una richiesta di connessione, va accettata.
