@@ -6,4 +6,18 @@
                    icon="@Drawables.GlucoseComplicationIcon">
         <faceIt defaultText="@Strings.GlucoseComplicationTitle" />
     </complication>
+    <complication id="1"
+                   access="public"
+                   longLabel="@Strings.TrendComplicationTitle"
+                   shortLabel="@Strings.TrendComplicationShortLabel"
+                   icon="@Drawables.GlucoseComplicationIcon">
+        <faceIt defaultText="@Strings.TrendComplicationTitle" />
+    </complication>
+    <complication id="2"
+                   access="public"
+                   longLabel="@Strings.AgeComplicationTitle"
+                   shortLabel="@Strings.AgeComplicationShortLabel"
+                   icon="@Drawables.GlucoseComplicationIcon">
+        <faceIt defaultText="@Strings.AgeComplicationTitle" />
+    </complication>
 </complications>
