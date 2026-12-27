@@ -3,4 +3,8 @@
     <string id="SavedAuthKeyTitle">Saved G7 authentication key</string>
     <string id="GlucoseComplicationTitle">G7 Glucose</string>
     <string id="GlucoseComplicationShortLabel">G7</string>
+    <string id="TrendComplicationTitle">G7 glucose and trend</string>
+    <string id="TrendComplicationShortLabel">CGM</string>
+    <string id="AgeComplicationTitle">G7 reading time</string>
+    <string id="AgeComplicationShortLabel">CGM Age</string>
 </strings>
