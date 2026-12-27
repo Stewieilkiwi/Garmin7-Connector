@@ -5,7 +5,7 @@ This project is an experimental direct BLE client. The log-upload path from the 
 ## Fresh-pairing test
 
 1. Build for the exact watch product ID.
-2. Install the app and open **Pairing code**.
+2. Install the app and open **Pairing code** (START, or a long touch, opens the menu; without a code the app opens this screen by itself).
 3. Enter the four-digit code for the sensor being tested. The default `----` is intentionally unusable, so no scan/pair attempt starts until a tester enters their own code.
 4. Keep the watch near the sensor and record the attempt start time.
 5. Let the attempt complete or fail naturally. Avoid rapid repeated retries that could make the timing evidence ambiguous.

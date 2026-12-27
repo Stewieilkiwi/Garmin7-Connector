@@ -1,4 +1,4 @@
-resources/fonts/giant_digits_0.png holds the digits 0-9 and "-" rendered from Noto Sans ExtraCondensed Bold.
+resources/fonts/giant_digits_0.png and the larger resources-round-*/fonts/giant_digits_0.png hold the digits 0-9 and "-" rendered from Noto Sans ExtraCondensed Bold.
 Copyright 2010, 2012-2020 Google Inc.; 2015-2020 Google LLC.
 Source: https://github.com/googlei18n/noto-fonts
 The font and these glyph images are under the SIL Open Font License, Version 1.1:
