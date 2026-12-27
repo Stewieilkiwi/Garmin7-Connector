@@ -1,0 +1,10 @@
+<resources>
+    <strings><string id="AppName">Petali</string></strings>
+    <drawables>
+        <bitmap id="LauncherIcon" filename="launcher_icon.png"/>
+        <bitmap id="Petals" filename="sfondo.png" packingFormat="default" dithering="none"/>
+        <bitmap id="Minutes" filename="crono.png"/>
+        <bitmap id="Steps" filename="passi.png"/>
+        <bitmap id="Flame" filename="fiamma.png"/>
+    </drawables>
+</resources>
