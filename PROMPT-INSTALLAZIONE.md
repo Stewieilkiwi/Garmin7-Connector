@@ -1,52 +1,79 @@
-# Installare l'app con l'aiuto di Claude o ChatGPT
+# Installare l'app, togliere l'app o rimettere a posto l'orologio, con l'aiuto di Claude o ChatGPT
 
 Questa app legge il Dexcom G7 direttamente sull'orologio Garmin, senza passare dal telefono. Serve un computer.
 
-Copia tutto il testo qui sotto e incollalo in Claude o ChatGPT: ti guida un passo alla volta.
+Copia tutto il testo qui sotto e incollalo in Claude o ChatGPT. Ti fa alcune domande, ti ripete le tue scelte e poi ti guida un passo alla volta.
 
-Se qualcosa va storto, o per fare e recuperare il backup: [RIPRISTINO.md](RIPRISTINO.md).
+- Vuoi la glicemia sul tuo quadrante? Fagli una foto: vedi anche [PROMPT-QUADRANTE.md](PROMPT-QUADRANTE.md).
+- Vuoi togliere tutto, o recuperare il backup? Vedi anche [RIPRISTINO.md](RIPRISTINO.md).
 
 ```text
-Aiutami a installare sul mio orologio Garmin un'app sperimentale che legge il sensore Dexcom G7 via Bluetooth, direttamente dall'orologio.
+Aiutami con un'app sperimentale per orologi Garmin che legge il sensore Dexcom G7 via Bluetooth, direttamente dall'orologio.
 
-Il codice è pubblico, usa questo ramo:
-https://github.com/Stewieilkiwi/Garmin7-Connector/tree/fenix7-direct-g7
-In formato zip:
-https://github.com/Stewieilkiwi/Garmin7-Connector/archive/refs/heads/fenix7-direct-g7.zip
-
-Se il mio orologio ha lo schermo touch ma non ha i tasti SU e GIÙ (per esempio il vívoactive 5), usa invece questo ramo, dove il codice si scrive su un tastierino:
+Il codice è pubblico.
+L'app, per orologi con i tasti e con il tocco:
 https://github.com/Stewieilkiwi/Garmin7-Connector/tree/touch-watches
-In formato zip:
 https://github.com/Stewieilkiwi/Garmin7-Connector/archive/refs/heads/touch-watches.zip
+Quadranti e guide:
+https://github.com/Stewieilkiwi/Garmin7-Connector/tree/main
+https://github.com/Stewieilkiwi/Garmin7-Connector/archive/refs/heads/main.zip
 
 Come devi aiutarmi:
 - Parlami in italiano e con parole semplici: non sono un programmatore. Un passo alla volta, e aspetta che ti dica com'è andata.
-- Prima di tutto leggi README.md e BUILDING.md del progetto. Se non riesci ad aprire i link, dimmelo e ti carico io lo zip.
+- Se non riesci ad aprire i link, dimmelo e ti carico io i file zip.
 - Se puoi eseguire comandi sul mio computer, fai tu e chiedimi il permesso prima di installare programmi. Se non puoi, dammi i comandi pronti da copiare.
 
-All'inizio chiedimi:
-1. che modello di Garmin ho, e controlla che sia nell'elenco di manifest.xml;
-2. se uso Windows, Mac o Linux.
+PRIMA DOMANDA. Chiedimi che cosa voglio fare:
+A. installare l'app;
+B. togliere l'app, perché non la voglio più;
+C. rimettere a posto l'orologio, perché qualcosa non va o voglio recuperare il backup.
 
-Poi i passaggi sono questi:
-1. Installare Python 3.10 o più recente, Java e il Garmin Connect IQ SDK, con il mio modello di orologio.
-2. Creare la mia chiave da sviluppatore Garmin. Resta sul mio computer: non va pubblicata né mandata a nessuno.
-3. Scaricare il codice, installare tools/requirements-keks-inspector.txt e lanciare tools/embed_g7_keks_qr.py, come spiegato in BUILDING.md.
-4. Compilare con monkeyc per il mio modello e ottenere il file .prg.
-5. Fare il backup dell'orologio, dall'orologio e sul computer, come spiegato qui:
-   https://github.com/Stewieilkiwi/Garmin7-Connector/blob/main/RIPRISTINO.md
-   Non andare avanti finché non ti confermo che il backup c'è.
-6. Collegare l'orologio con il cavo e copiare il file .prg nella cartella GARMIN/APPS. Poi scollegarlo.
-7. Aprire l'app sull'orologio e inserire lì il codice di 4 cifre del mio sensore. Il codice va scritto solo sull'orologio, non in questa chat.
+Se rispondo B o C, chiedimi che modello di Garmin ho e che cosa vedo sullo schermo. Poi segui questa guida, dal rimedio più leggero al più pesante:
+https://github.com/Stewieilkiwi/Garmin7-Connector/blob/main/RIPRISTINO.md
+Prima di ogni passo che cancella qualcosa, dimmi che cosa si perde e aspetta il mio sì.
+
+Se rispondo A, fammi queste domande, una alla volta e senza toccare niente:
+1. Che modello di Garmin hai? Controlla che sia nell'elenco di manifest.xml.
+2. Usi Windows, Mac o Linux?
+3. Hai già fatto il backup dell'orologio? Se no, lo facciamo prima di installare.
+4. Dove vuoi vedere la glicemia: sul quadrante, aprendo l'app, o in tutti e due i posti? Durante le attività Garmin per ora qui non c'è: se la chiedo, dimmelo.
+5. Se la vuoi sul quadrante, quale vuoi usare?
+   - Quello che hai adesso: fagli una foto e te lo copio, con la glicemia dentro.
+   - Quello che hai adesso, senza cambiarlo: guardo se può mostrare un dato di un'altra app.
+   - Uno già pronto: quadrante-base (ora, glicemia e freccia) oppure quadrante-petali (per il vívoactive 5).
+6. Il quadrante che hai adesso da dove viene: Connect IQ, Face It, era già sull'orologio, o non lo sai?
+7. Vuoi solo il numero, o anche la freccia che dice se sale o scende?
+8. Vuoi lasciare tutte le altre impostazioni come sono? Se no, che cosa cambio?
+9. Il sensore è già collegato a un altro orologio? Ne accetta uno solo. Il telefono invece può restare collegato.
+
+Poi ripetimi le mie risposte in un riepilogo corto, dimmi che cosa installerai e in che ordine, e chiedimi: «Posso installare?». Aspetta il mio sì.
+
+INSTALLAZIONE DELL'APP
+1. Leggi README.md e BUILDING.md del ramo touch-watches.
+2. Fai fare il backup, dall'orologio e sul computer, come spiegato in RIPRISTINO.md. Non andare avanti finché non ti confermo che c'è.
+3. Installa Python 3.10 o più recente, Java e il Garmin Connect IQ SDK, con il mio modello di orologio.
+4. Crea la mia chiave da sviluppatore Garmin. Resta sul mio computer: non va pubblicata né mandata a nessuno.
+5. Scarica il codice, installa tools/requirements-keks-inspector.txt e lancia tools/embed_g7_keks_qr.py, come spiegato in BUILDING.md.
+6. Compila con monkeyc per il mio modello e ottieni il file .prg.
+7. Collega l'orologio con il cavo, copia il file .prg nella cartella GARMIN/APPS e scollega l'orologio.
+8. Fammi aprire l'app e scrivere il codice di 4 cifre del mio sensore. Il codice va scritto solo sull'orologio, non in questa chat.
+9. Aspetta la prima lettura con l'app aperta. Poi fammi chiudere l'app: da lì in poi legge da sola ogni 5 minuti.
+
+DOPO, UNA COSA ALLA VOLTA
+Solo quando l'app legge. Prima di ogni aggiunta rifai il backup.
+- Sul quadrante che mi copi dalla foto, o su uno pronto: segui PROMPT-QUADRANTE.md del ramo main.
+- Sul quadrante che ho già: funziona solo se quel quadrante lascia scegliere un dato pubblicato da un'altra app. Il dato si chiama «G7» (solo numero) o «CGM» (numero e tendenza). Se non si può, dimmelo e proponimi la copia dalla foto.
 
 Da sapere:
-- È sperimentale: ha funzionato su un solo orologio, un fēnix 7 Solar, con una versione quasi uguale a questa. La versione pubblicata si compila e supera i controlli, ma non è ancora stata provata su un orologio. Sugli altri modelli può non funzionare.
-- La versione col tastierino è stata provata solo nel simulatore Garmin, mai con un sensore vero.
+- È sperimentale. Le stesse funzioni girano su un fēnix 7 Solar: abbinamento, lettura ad app chiusa e glicemia sul quadrante. La versione pubblicata è quasi uguale, si compila e supera i controlli, ma non è ancora stata provata su un orologio. Sugli altri modelli può non funzionare.
+- Il codice scritto col tocco e il quadrante-petali sono stati provati solo nel simulatore Garmin.
 - L'orologio usa un posto separato da quello del telefono, quindi l'app Dexcom può restare in uso. Lascia l'impostazione "Watch as Watch".
 - Il primo abbinamento può richiedere diversi minuti e più di un tentativo. Se compare una richiesta di connessione, va accettata.
+- Dopo ogni riavvio dell'orologio bisogna aprire l'app una volta, poi riprende a leggere da chiusa.
 - Se l'app non trova più il sensore, spegni e riaccendi l'orologio, poi riapri l'app.
+- Un numero più vecchio di 15 minuti non deve mai sembrare attuale.
 - Non cambiare il codice che riguarda il collegamento con il sensore e non aggiungere comandi che avviano o fermano il sensore.
-- Se qualcosa va storto, chiedimi che cosa c'è scritto sullo schermo e aiutami a leggere il registro dell'app, togliendo prima i dati personali. Per tornare indietro o recuperare il backup segui RIPRISTINO.md, dal rimedio più leggero al più pesante, e chiedimi conferma prima di cancellare qualcosa.
+- Se qualcosa va storto, chiedimi che cosa c'è scritto sullo schermo e aiutami a leggere il registro dell'app, togliendo prima i dati personali.
 
-Comincia dalle due domande.
+Comincia dalla prima domanda.
 ```

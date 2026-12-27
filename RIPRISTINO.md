@@ -1,6 +1,9 @@
-# Tornare indietro: backup, ripristino e problemi
+# Tornare indietro: backup, togliere l'app, ripristinare l'orologio
 
-Cosa fare prima di installare l'app, e come rimettere a posto l'orologio se qualcosa va storto.
+- [Prima di installare: il backup](#prima-di-installare-il-backup)
+- [Non vuoi più l'app: come togliere tutto](#non-vuoi-più-lapp-come-togliere-tutto)
+- [Qualcosa non va: dal rimedio più leggero al più pesante](#se-qualcosa-non-va-dal-rimedio-più-leggero-al-più-pesante)
+- [Rimettere il backup](#4-rimettere-il-backup)
 
 Queste app non modificano il sensore: l'app Dexcom sul telefono continua a funzionare. Se devi ripristinare l'orologio, **non serve fermare o cambiare il sensore**.
 
@@ -13,6 +16,20 @@ Queste app non modificano il sensore: l'app Dexcom sul telefono continua a funzi
 
 La copia contiene dati personali: tienila per te, non pubblicarla e non mandarla a nessuno.
 
+## Non vuoi più l'app: come togliere tutto
+
+1. **Cambia quadrante.** Se usi un quadrante con la glicemia, scegline prima un altro. Quello che avevi prima è ancora nell'elenco.
+2. **Togli il campo dati**, se ne hai aggiunto uno con la glicemia alle schermate delle attività, e metti al suo posto un altro dato.
+3. **Collega l'orologio al computer e apri Garmin Express.** Scegli l'orologio e apri l'elenco delle app Connect IQ installate. Togli il quadrante con la glicemia e poi l'app «Garmin7 Connector». Su un fēnix 7 ha funzionato anche con i programmi copiati col cavo. Nella cartella `GARMIN/APPS` invece possono non vedersi più, anche se sono installati.
+4. **Se nell'elenco non ci sono**, prova dall'app **Connect IQ Store** sull'orologio, tra le app installate. Su alcuni modelli c'è chi segnala che dal telefono i programmi copiati col cavo [non si riescono a togliere](https://forums.garmin.com/apps-software/mobile-apps-web/f/connect-iq-store-android/367795/bug-regression-can-t-delete-side-loaded-apps-from-connect-iq/1763853).
+5. **Riavvia l'orologio** e controlla che non ci siano più.
+
+Che cosa succede dopo:
+- Il sensore continua a funzionare con il telefono. Non va fermato né cambiato.
+- Le attività già registrate restano.
+- Non serve rimettere il backup. Fallo solo se vuoi anche le vecchie impostazioni: [ecco come](#4-rimettere-il-backup).
+- Il ripristino completo toglie tutto, ma è l'ultima possibilità: cancella anche il resto.
+
 ## Se qualcosa non va: dal rimedio più leggero al più pesante
 
 ### 1. L'app non legge più il sensore
@@ -20,10 +37,10 @@ Riavvia l'orologio: spesso basta questo.
 - **fēnix 7:** tieni premuto LIGHT finché si spegne, poi premilo di nuovo per accenderlo.
 - **vívoactive 5:** tieni premuto per 15 secondi il pulsante indicato nel manuale, finché si spegne. Poi tienilo premuto un secondo per accenderlo.
 
-Dopo il riavvio apri l'app e lasciala aperta fino alla prima lettura.
+Dopo **ogni** riavvio apri l'app e lasciala aperta fino alla prima lettura. Poi puoi chiuderla: riprende a leggere da sola.
 
-### 2. L'orologio funziona, ma vuoi togliere l'app
-Togli l'app o il quadrante da **Garmin Express** sul computer. Un programma copiato col cavo può non comparire più nella cartella `GARMIN/APPS` anche se è ancora installato: su un fēnix 7 è andata così, e da Garmin Express si è tolto. Se vuoi togliere il quadrante in uso, prima scegline un altro.
+### 2. L'orologio funziona, ma l'app o il quadrante danno fastidio
+Toglili, come spiegato in [Non vuoi più l'app](#non-vuoi-più-lapp-come-togliere-tutto).
 
 ### 3. L'orologio si riavvia di continuo
 1. Prova a spegnerlo tenendo premuto il pulsante di accensione, poi collegalo al computer.
@@ -57,10 +74,10 @@ Sugli altri modelli, vívoactive 5 compreso, il metodo dal computer non è stato
 ## Il testo da dare a Claude o ChatGPT
 
 ```text
-Il mio orologio Garmin ha un problema dopo che ho installato un'app con il cavo. Aiutami a rimetterlo a posto.
+Ho installato sul mio orologio Garmin un'app con il cavo. Voglio toglierla, oppure rimettere a posto l'orologio.
 Leggi questa guida e seguila nell'ordine, dal rimedio più leggero al più pesante:
 https://github.com/Stewieilkiwi/Garmin7-Connector/blob/main/RIPRISTINO.md
-Parlami in italiano, con parole semplici, un passo alla volta. All'inizio chiedimi che modello ho, che cosa vedo sullo schermo e se ho un backup.
+Parlami in italiano, con parole semplici, un passo alla volta. All'inizio chiedimi se voglio solo togliere l'app o se l'orologio ha un problema, che modello ho, che cosa vedo sullo schermo e se ho un backup.
 Prima di qualunque passo che cancella dei dati, dimmelo chiaramente e aspetta il mio sì.
 ```
 
