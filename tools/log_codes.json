@@ -876,6 +876,14 @@
       ]
     ]
   },
+  "OS": {
+    "event": "APP_CLOSED",
+    "variants": [
+      [
+        "clock"
+      ]
+    ]
+  },
   "P1": {
     "event": "PHONE_CAPABILITIES",
     "variants": [
@@ -965,6 +973,14 @@
       [
         "type",
         "fields"
+      ]
+    ]
+  },
+  "PP": {
+    "event": "PENDING_CONNECTIONS_RELEASED",
+    "variants": [
+      [
+        "released"
       ]
     ]
   },
@@ -1114,6 +1130,26 @@
       ]
     ]
   },
+  "QR": {
+    "event": "BACKGROUND_RESULT",
+    "variants": [
+      [
+        "result",
+        "way",
+        "tries",
+        "missing05",
+        "ms"
+      ],
+      [
+        "note=\"block\"",
+        "reason"
+      ],
+      [
+        "note=\"register\"",
+        "error"
+      ]
+    ]
+  },
   "QS": {
     "event": "KEKS_LATE_WRITE_COMPLETION",
     "variants": [
@@ -1135,6 +1171,15 @@
       [
         "note=\"stop\"",
         "linkTries"
+      ]
+    ]
+  },
+  "QW": {
+    "event": "BACKGROUND_WAKE",
+    "variants": [
+      [
+        "clock",
+        "tries"
       ]
     ]
   },
