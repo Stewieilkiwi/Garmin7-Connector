@@ -11,7 +11,10 @@ using Toybox.Time.Gregorian;
 using Toybox.Timer;
 using Toybox.WatchUi;
 
+(:background)
 class ScoutApp extends Application.AppBase {
+    var opened = false;
+
     static function buildVersion() {
         return "local-dev";
     }
@@ -20,18 +23,29 @@ class ScoutApp extends Application.AppBase {
         return "b-local";
     }
 
-    function initialize() {
-        AppBase.initialize();
+    function initialize() { AppBase.initialize(); }
+
+    function getServiceDelegate() { return [ new ScoutServiceDelegate() ]; }
+
+    // Tells a normal exit from a forced one in the log, and hands the reading over to the background service.
+    function onStop(state) {
+        if (!opened) { return; }
+        ScoutLog.println("OS" + ScoutLog.clock());
+        ScoutBg.onAppClosed(ScoutView.backgroundBlock());
+    }
+
+    // Only when the app is opened: none of this may run in the background.
+    function getInitialView() {
+        opened = true;
         ScoutLog.println("BV" + buildVersion());
+        ScoutBg.onAppOpened();
         ScoutView.runCryptoSelfTest();
         ScoutView.loadSlotPolicy();
         ScoutView.loadTargetBinding();
         ScoutReadingSync.restore();
         ScoutView.initializeGattProfiles();
+        ScoutView.releaseLeftovers();
         ScoutPhoneLink.start();
-    }
-
-    function getInitialView() {
         return [ new ScoutSplashView(), new ScoutInputDelegate() ];
     }
 }
@@ -1447,6 +1461,12 @@ class ScoutView extends WatchUi.View {
         return unpaired;
     }
 
+    // A connection left pending by the background service would hide the sensor from the scan. The bond is kept.
+    static function releaseLeftovers() {
+        var released = unpairAllDevices();
+        if (released > 0) { ScoutLog.println("PP" + released); }
+    }
+
     static function bindTargetDevice(source) {
         if (targetName.length() == 0) { return; }
         var stored = null;
@@ -1987,8 +2007,11 @@ class ScoutView extends WatchUi.View {
         }
         pairingCode = code;
         pairingCodeStored = true;
-        var changed = !code.equals(previous);
+        // After a finished sensor even the same code means a new sensor.
+        var changed = !code.equals(previous) || sessionTerminal;
         if (changed) {
+            sessionTerminal = false;
+            sessionTerminalReason = "NONE";
             try { Application.Storage.deleteValue("savedAuthKeyHex"); } catch (e2) { }
             try { Application.Properties.setValue("savedAuthKeyHex", ""); } catch (e3) { }
             try { Application.Storage.deleteValue("g7SlotPolicy"); } catch (e4) { }
@@ -1997,7 +2020,9 @@ class ScoutView extends WatchUi.View {
             ScoutPhoneLink.cachedKeyName = null;
             loadSlotPolicy();
             forgetTargetDevice();
+            scanning = false;
             ScoutReadingSync.onCleared();
+            glucoseHasValue = false;
         }
         ScoutLog.println("PC" + changed + ":" + isUsablePairingCode(code));
         noteDebug("CODE SET");
@@ -2171,6 +2196,15 @@ class ScoutView extends WatchUi.View {
     }
 
     static function authStopped() { return authRejects >= MAX_AUTH_REJECTS; }
+
+    // Why the background service must not even try, or null.
+    static function backgroundBlock() {
+        if (sessionTerminal) { return "session"; }
+        if (authStopped()) { return "rejected"; }
+        if (!savedKeyUsable()) { return "key"; }
+        // The service only uses the watch slot (3).
+        return ScoutCollector.isWatch() && ScoutCollector.displayType() == 0x03 ? null : "collector";
+    }
 
     // Chunk pacing [mode, gap ms, also wait before the first chunk]. After a delivery error
     // (0A <status> <round>) the exchange restarts from 0A 00 on the SAME link with the next pacing:
@@ -3337,7 +3371,7 @@ class ScoutView extends WatchUi.View {
             glucoseHasValue = true;
             sessionGotReading = true;
             scanStatus = "G7 DATA";
-            ScoutReadingSync.onAccepted(glucoseValue, glucoseTrendDirection, sequence, age);
+            ScoutReadingSync.onAccepted(glucoseValue, glucoseTrendDirection, sequence, age, signedTrend);
             ScoutGlucoseSender.send(targetName, sequence, glucoseValue, age, signedTrend,
                 rawPredicted, algorithmState, glucoseIsDisplayOnly);
         } else if (algorithmState == 6 && glucoseIsDisplayOnly) {

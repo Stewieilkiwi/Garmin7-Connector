@@ -4,6 +4,7 @@ using Toybox.Time.Gregorian;
 
 // Local-only diagnostics. This public build never uploads logs or sends them
 // to a remote service. Review and sanitize any log before sharing it.
+(:background)
 class ScoutLog {
     static var lastMs = -1;
 

@@ -13,6 +13,7 @@ using Toybox.Time;
 
 
 
+(:background)
 class ScoutReading {
     static const STORAGE_KEY = "g7LastReading";
     static const FORMAT = 1;
@@ -38,10 +39,11 @@ class ScoutReading {
         return Time.now().value();
     }
 
-    static function record(mgdl, trend, sequence, ageSeconds) {
+    static function record(mgdl, trend, sequence, ageSeconds, rate) {
         var now = nowEpoch();
         var entry = [FORMAT, mgdl, trend, sequence, now - ageSeconds, now];
         if (!isValid(entry, now)) { return false; }
+        ScoutRecent.add(mgdl, sequence, entry[MEASURED], rate);
         cached = entry;
         cacheLoaded = true;
         try {
@@ -56,6 +58,7 @@ class ScoutReading {
         cached = null;
         cacheLoaded = true;
         try { Application.Storage.deleteValue(STORAGE_KEY); } catch (e) { }
+        ScoutRecent.clear();
     }
 
     static function load() {

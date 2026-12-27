@@ -42,11 +42,14 @@ module ScoutScreens {
     function pushMenu() {
         var menu = new WatchUi.Menu2({ :title => "G7 Scout" });
         menu.addItem(new WatchUi.MenuItem("Pairing code", codeSubLabel(), :code, null));
+        menu.addItem(new WatchUi.MenuItem("Read when closed", backgroundText(), :background, null));
         menu.addItem(new WatchUi.MenuItem("Collector", ScoutCollector.label(), :collector, null));
         menu.addItem(new WatchUi.MenuItem("Status", null, :status, null));
         menu.addItem(new WatchUi.MenuItem("Debug info", null, :debug, null));
         push(menu, new ScoutMenuDelegate(), WatchUi.SLIDE_UP);
     }
+
+    function backgroundText() { return ScoutBg.isOn() ? "on" : "off"; }
 
     function codeSubLabel() {
         var code = ScoutView.getConfiguredPairingCode();
@@ -106,6 +109,9 @@ class ScoutMenuDelegate extends WatchUi.Menu2InputDelegate {
         var id = item.getId();
         if (id == :code) {
             ScoutTouch.openCode(item);
+        } else if (id == :background) {
+            ScoutBg.toggle();
+            item.setSubLabel(ScoutScreens.backgroundText());
         } else if (id == :collector) {
             ScoutCollector.toggle();
             item.setSubLabel(ScoutCollector.label());

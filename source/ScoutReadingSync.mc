@@ -14,8 +14,8 @@ class ScoutReadingSync {
 
     function initialize() { }
 
-    static function onAccepted(mgdl, trend, sequence, ageSeconds) {
-        ScoutReading.record(mgdl, trend, sequence, ageSeconds);
+    static function onAccepted(mgdl, trend, sequence, ageSeconds, rate) {
+        ScoutReading.record(mgdl, trend, sequence, ageSeconds, rate);
         publish();
     }
 
