@@ -91,6 +91,22 @@ The original input is not modified. Older long-format log lines and unrecognized
 - [Collector setting and optional phone bridge](docs/PHONE_BRIDGE.md) — the five collector modes, slots, and the xDrip+ message contract.
 
 
+## Reading with the app closed
+
+Once the sensor is paired, the app can be closed. The watch wakes a small background service every five minutes, for up to 30 seconds. It logs in with the saved key, asks for the current reading, stores it and publishes it for watch faces. (Data fields cannot read published values: the Connect IQ compiler does not allow them the `ComplicationSubscriber` permission.) The menu item **Read when closed** turns this on or off; it is on by default.
+
+The service only uses the watch slot, never starts a new pairing and never sends session commands. It stops until the app is opened again after a rejected login, at the end of the sensor session, or when the watch has restarted. **So open the app once after every restart of the watch.**
+
+| Label | Value | Without a valid reading |
+|---|---|---|
+| `G7` | the number in mg/dL | no value |
+| `CGM` | `167 n`: number, space, trend letter (`R` rising fast, `r` rising, `n` steady, `d` falling, `D` falling fast, nothing when unknown) | `---` |
+| `CGM Age` | time of the measurement, in seconds since 1970 | `-1` |
+
+A number is withdrawn at most 15 minutes after its measurement. Anything that shows it should also check `CGM Age`. Two watch faces that do so are on the [`main` branch](https://github.com/Stewieilkiwi/Garmin7-Connector/tree/main) (`quadrante-base`, `quadrante-petali`; guides in Italian).
+
+This service has been running on one fēnix 7 Solar since 24 December 2026 in a private build with the same service code. This public build compiles and passes the host tests, but it has not run on a watch yet.
+
 ## Sensor-name matching
 
 Before a sensor is bound, the name tried last is passed over for up to 12 s while the app looks for another G7 name. A Connect IQ scan reports an advertiser once unless its advertising restarts. So when the wait ends with nothing chosen, the scan restarts, and the passed-over name is taken. Without the restart, a sensor that advertises nonstop (such as a test peripheral) was never tried again (Scout, 2026-10-31). A real G7 usually stops advertising within the 12 s, so the passed-over name is taken at its next sighting: a name is passed over at most one wake in a row. Before that change the only G7 in range was passed over at every wake and never tried (Scout builds 429-430, 2026-11-05). Not yet run on a watch.
