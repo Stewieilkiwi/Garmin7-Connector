@@ -1,3 +1,6 @@
 project.manifest = manifest.xml
 base.sourcePath = source;test
 base.resourcePath = resources
+round-390x390.resourcePath = $(round-390x390.resourcePath);resources-round-390x390
+round-416x416.resourcePath = $(round-416x416.resourcePath);resources-round-416x416
+round-454x454.resourcePath = $(round-454x454.resourcePath);resources-round-454x454
