@@ -1,5 +1,6 @@
 using Toybox.Application;
 using Toybox.Application.Storage;
+using Toybox.FitContributor;
 using Toybox.Graphics;
 using Toybox.Lang;
 using Toybox.Math;
@@ -30,7 +31,7 @@ class CampoApp extends Application.AppBase {
         if (view != null) { view.bridge.onResult(data); }
     }
 
-    // Attivita' chiusa: nessun altro risveglio.
+    // Attivita' chiusa: il giro continua, senza Bluetooth, per avere il numero pronto la prossima volta.
     function onStop(state) {
         if (view != null) { view.bridge.close(); }
     }
@@ -88,15 +89,19 @@ class ValueDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
-// ---- ultima lettura. L'ora resta anche quando il numero e' scaduto: dice quando trasmette il sensore.
+// ---- ultima lettura, in comune fra campo e servizio (memoria dell'orologio).
+// L'ora resta anche quando il numero e' scaduto: dice quando trasmette il sensore.
+(:background)
 class Reading {
     static const MAX_AGE_S = 900;
     static const OLD_MAX_S = 3600; // fino a un'ora il numero resta, ma segnato come vecchio
     static const VALUE = "v";
     static const MEASURED = "m";
     static const TREND = "d";
+    static const PREVIOUS = "p"; // la lettura prima di questa: da li' parte la linea del grafico
     static var value = -1;
     static var measured = 0;
+    static var previous = -1;
     static var trend = 0;    // 0 = non si sa, 1 scende veloce, 2 scende, 3 stabile, 4 sale, 5 sale veloce
 
     // Una lettura dell'attivita' precedente vale ancora, se non ha piu' di 15 minuti.
@@ -107,15 +112,26 @@ class Reading {
         if (m instanceof Lang.Number) { measured = m; }
         var d = Storage.getValue(TREND);
         trend = d instanceof Lang.Number ? d : 0;
+        var p = Storage.getValue(PREVIOUS);
+        previous = p instanceof Lang.Number && p > 0 ? p : value;
     }
 
     static function record(newValue, at, newTrend) {
+        previous = value > 0 && at > measured && at - measured <= MAX_AGE_S ? value : newValue;
+        Storage.setValue(PREVIOUS, previous);
         value = newValue;
         trend = newTrend;
         Storage.setValue(TREND, trend);
         measured = at;
         Storage.setValue(VALUE, value);
         Storage.setValue(MEASURED, measured);
+    }
+
+    // Tiene la risposta del servizio solo se e' una misura piu' nuova, e non dal futuro.
+    static function take(data) {
+        if (data[0] <= 0 || data[1] <= measured || data[1] - Time.now().value() > 120) { return false; }
+        record(data[0], data[1], data[2]);
+        return true;
     }
 
     static function current() {
@@ -127,6 +143,43 @@ class Reading {
     static function oldMinutes() {
         var age = Time.now().value() - measured;
         return value > 0 && age > MAX_AGE_S && age <= OLD_MAX_S ? age / 60 : null;
+    }
+}
+
+// ---- quello che finisce nel grafico di Garmin Connect.
+// Il sensore misura ogni 5 minuti: ripetere un numero fino al successivo disegna gli scalini.
+// Qui si va da una misura all'altra in linea retta. Il file si scrive durante l'attivita', quando la misura dopo
+// non si conosce ancora: per questo la linea e' indietro di circa 5 minuti. Il numero sullo schermo resta quello vero.
+class Linea {
+    static const PACE_S = 300;
+    static const ARRIVE_S = 24; // dalla misura a quando arriva al campo
+    var seen = 0;               // ora della misura verso cui si va, 0 = nessuna
+    var from = 0;
+    var to = 0;
+    var since = 0;
+    var drawn = null;
+
+    static function noData() { return [0xFF, 0xFF, 0xFF, 0xFF]b.decodeNumber(Lang.NUMBER_FORMAT_FLOAT, { :offset => 0, :endianness => Lang.ENDIAN_LITTLE }); }
+
+    // Valore da salvare adesso; null se non c'e' una misura valida.
+    function next(now) {
+        var value = Reading.current();
+        if (value == null) {
+            seen = 0;
+            return null;
+        }
+        if (Reading.measured != seen) {
+            // Appena aperto ci si mette dove la linea sarebbe gia' arrivata; poi si riparte sempre da dov'e'.
+            from = seen == 0 ? Reading.previous : drawn;
+            since = seen == 0 ? Reading.measured + ARRIVE_S : now;
+            to = value;
+            seen = Reading.measured;
+        }
+        var part = (now - since) / PACE_S.toFloat();
+        if (part < 0) { part = 0.0; }
+        if (part > 1) { part = 1.0; }
+        drawn = from + (to - from) * part;
+        return drawn;
     }
 }
 
@@ -143,6 +196,9 @@ class CampoView extends WatchUi.DataField {
     var low;
     var high;
     var bridge;
+    var saved = null; // la glicemia dentro il file dell'attivita'
+    var line;
+    var none;         // "nessun dato" per Garmin: quattro byte 255
 
     function initialize() {
         DataField.initialize();
@@ -150,11 +206,29 @@ class CampoView extends WatchUi.DataField {
         high = Limits.get(Limits.HIGH);
         Reading.load();
         bridge = new Ponte();
+        line = new Linea();
+        none = Linea.noData();
+        var now = Time.now().value();
+        CampoLog.line("aperto, risvegli da solo " + Giro.count() + ", misura di " + (Reading.measured > 0 ? now - Reading.measured : -1) + " s fa");
+        Giro.opened(now);
+        try {
+            saved = createField("glicemia", 0, FitContributor.DATA_TYPE_FLOAT,
+                { :mesgType => FitContributor.MESG_TYPE_RECORD, :units => "mg/dL" });
+        } catch (e) {
+            CampoLog.line("glicemia non salvabile nell'attivita'");
+        }
+        // Avanzi della versione che leggeva il sensore da sola, chiave compresa.
+        var before = ["k", "n", "t", "s"];
+        for (var i = 0; i < before.size(); i += 1) { Storage.deleteValue(before[i]); }
     }
 
     // Garmin lo chiama una volta al secondo.
     function compute(info) {
         bridge.second();
+        if (saved != null) {
+            var point = line.next(Time.now().value());
+            saved.setData(point == null ? none : point); // un numero vecchio non finisce nell'attivita'
+        }
     }
 
     function onUpdate(dc) {

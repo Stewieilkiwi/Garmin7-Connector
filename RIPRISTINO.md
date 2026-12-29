@@ -19,7 +19,7 @@ La copia contiene dati personali: tienila per te, non pubblicarla e non mandarla
 ## Non vuoi più l'app: come togliere tutto
 
 1. **Cambia quadrante.** Se usi un quadrante con la glicemia, scegline prima un altro. Quello che avevi prima è ancora nell'elenco.
-2. **Togli il campo dati** «G7 Glicemia», se l'hai aggiunto alle schermate delle attività, e metti al suo posto un altro dato.
+2. **Togli il campo dati** «G7 Glicemia», se l'hai aggiunto alle schermate delle attività, e metti al suo posto un altro dato. Se l'avevi installato dal telefono, toglilo dall'app Connect IQ. La tua beta privata si cancella dall'area sviluppatori di Garmin.
 3. **Collega l'orologio al computer e apri Garmin Express.** Scegli l'orologio e apri l'elenco delle app Connect IQ installate. Togli il quadrante con la glicemia, il campo «G7 Glicemia» se c'è, e poi l'app «Garmin7 Connector». Su un fēnix 7 ha funzionato anche con i programmi copiati col cavo. Nella cartella `GARMIN/APPS` invece possono non vedersi più, anche se sono installati.
 4. **Se nell'elenco non ci sono**, prova dall'app **Connect IQ Store** sull'orologio, tra le app installate. Su alcuni modelli c'è chi segnala che dal telefono i programmi copiati col cavo [non si riescono a togliere](https://forums.garmin.com/apps-software/mobile-apps-web/f/connect-iq-store-android/367795/bug-regression-can-t-delete-side-loaded-apps-from-connect-iq/1763853).
 5. **Riavvia l'orologio** e controlla che non ci siano più.

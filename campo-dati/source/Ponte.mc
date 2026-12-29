@@ -5,28 +5,9 @@ using Toybox.Lang;
 using Toybox.System;
 using Toybox.Time;
 
-// Il numero lo legge dal sensore solo G7 Scout, ad app chiusa, e lo pubblica come fa per il quadrante.
-// Garmin non lascia leggere quei dati alla parte visibile di un campo, ma al suo servizio si': il servizio
-// si sveglia dopo ogni lettura, prende il numero e lo passa al campo. Qui il Bluetooth non si usa mai.
-(:background)
-class CampoService extends System.ServiceDelegate {
-    static const QUIET_MS = 120000; // nei primi 2 minuti dall'accensione non si chiede niente
-
-    function initialize() { ServiceDelegate.initialize(); }
-
-    static function quiet() {
-        var up = System.getTimer();
-        return up >= 0 && up < QUIET_MS;
-    }
-
-    function onTemporalEvent() {
-        if (quiet()) {
-            Background.exit(null);
-            return;
-        }
-        Background.exit(Source.read());
-    }
-}
+// La glicemia arriva da G7 Scout, senza Bluetooth: G7 Scout la pubblica per i quadranti ("complicazioni").
+// La parte visibile di un campo dati non puo' leggerle, il suo servizio in sottofondo si'.
+// Il giro continua anche ad attivita' chiusa: cosi' il numero e' gia' pronto quando se ne apre una.
 
 // Quello che pubblica G7 Scout: "CGM" = "167 n" (valore, spazio, tendenza) e "CGM Age" = ora della misura
 // in secondi dal 1970. Senza lettura buona: "---" e "-1".
@@ -77,11 +58,66 @@ class Source {
     }
 }
 
-// Decide quando svegliare il servizio. Un risveglio per volta, solo con il campo sullo schermo.
+// Quando svegliare il servizio. Un risveglio per volta: lo prenota il servizio stesso, e il campo quando e' aperto.
+(:background)
+class Giro {
+    static const PERIOD_S = 300;     // Garmin non ne concede di piu' ravvicinati
+    static const AFTER_S = 22;       // G7 Scout finisce di leggere entro 17 s dalla misura (231 letture su 231)
+    static const SLOP_S = 60;        // ritardo ammesso prima di rimettersi in passo
+    static const STEP_S = 75;        // ci si rimette in passo a scatti: un numero nuovo al massimo ogni 6 minuti e un quarto
+    static const CLEAR_S = 42;       // mai mentre legge G7 Scout: da 20 s prima a 22 s dopo la misura
+    static const UNUSED_S = 1209600; // campo mai aperto da 14 giorni: il giro si ferma da solo
+    static const OPENED = "u";       // ultima volta che il campo e' stato aperto
+    static const COUNT = "c";        // risvegli da allora
+
+    // Senza un numero valido: appena si puo'. Con un numero valido: poco dopo la prossima lettura di G7 Scout.
+    static function next(now, before, measured, fresh) {
+        var from = now + 1;
+        if (before != null && before <= now && before + PERIOD_S > from) { from = before + PERIOD_S; }
+        if (!fresh || measured <= 0) { return from; }
+        var first = measured + PERIOD_S + AFTER_S; // prima di qui ci sarebbe ancora la lettura gia' mostrata
+        if (from <= first) { return first; }
+        var off = (from - first) % PERIOD_S;
+        if (off <= SLOP_S) { return from; } // appena dopo una lettura va bene cosi'
+        var left = PERIOD_S - off;
+        if (left <= STEP_S) { return from + left; }
+        return from + (left - STEP_S < CLEAR_S ? left - CLEAR_S : STEP_S);
+    }
+
+    // Prenota il prossimo risveglio; restituisce l'ora, oppure 0 se Garmin non lo accetta.
+    static function arm(now) {
+        var before = null;
+        var booked = null;
+        try { before = Background.getLastTemporalEventTime(); } catch (e) { before = null; }
+        var at = next(now, before == null ? null : before.value(), Reading.measured, Reading.current() != null);
+        try { booked = Background.getTemporalEventRegisteredTime(); } catch (e) { booked = null; }
+        if (booked instanceof Time.Moment && booked.value() == at) { return at; }
+        try {
+            Background.registerForTemporalEvent(new Time.Moment(at));
+        } catch (e) {
+            return 0;
+        }
+        return at;
+    }
+
+    static function inUse(now) {
+        var opened = Storage.getValue(OPENED);
+        return !(opened instanceof Lang.Number) || now - opened < UNUSED_S;
+    }
+
+    static function opened(now) {
+        Storage.setValue(OPENED, now);
+        Storage.setValue(COUNT, 0);
+    }
+
+    static function count() {
+        var n = Storage.getValue(COUNT);
+        return n instanceof Lang.Number ? n : 0;
+    }
+}
+
+// Lato visibile: segue le risposte del servizio mentre il campo e' sullo schermo.
 class Ponte {
-    static const PERIOD_S = 300;  // Garmin non ne concede di piu' ravvicinati
-    static const AFTER_S = 30;    // G7 Scout finisce di leggere entro 16 s dalla misura
-    static const SLOP_S = 60;     // ritardo ammesso prima di rimettersi in passo
     static const ANSWER_S = 75;
 
     var ticks = 0;
@@ -113,32 +149,16 @@ class Ponte {
     }
 
     function arm(now) {
-        var before = null;
-        try { before = Background.getLastTemporalEventTime(); } catch (e) { before = null; }
-        var at = next(now, before == null ? null : before.value(), Reading.measured, Reading.current() != null);
-        try {
-            Background.registerForTemporalEvent(new Time.Moment(at));
-            dueAt = at;
-        } catch (e) {
+        dueAt = Giro.arm(now);
+        if (dueAt == 0) {
             CampoLog.line("risveglio rifiutato");
             retryAt = now + 20;
         }
     }
 
-    // Senza un numero valido: appena si puo'. Con un numero valido: poco dopo la prossima lettura di G7 Scout.
-    static function next(now, before, measured, fresh) {
-        var from = now + 1;
-        if (before != null && before <= now && before + PERIOD_S > from) { from = before + PERIOD_S; }
-        if (!fresh || measured <= 0) { return from; }
-        var first = measured + PERIOD_S + AFTER_S; // prima di qui ci sarebbe ancora la lettura gia' mostrata
-        if (from <= first) { return first; }
-        var off = (from - first) % PERIOD_S;
-        return off <= SLOP_S ? from : from + PERIOD_S - off; // appena dopo una lettura va bene cosi'
-    }
-
+    // Attivita' chiusa: il giro resta prenotato, cosi' la prossima volta il numero c'e' subito.
     function close() {
-        dueAt = 0;
-        try { Background.deleteTemporalEvent(); } catch (e) { }
+        if (dueAt == 0 && !CampoService.quiet()) { Giro.arm(Time.now().value()); }
         CampoLog.line("chiuso");
     }
 
@@ -154,8 +174,33 @@ class Ponte {
         }
         last = 1;
         var age = Time.now().value() - data[1];
-        var isNew = data[1] > Reading.measured && age >= -120;
-        CampoLog.line((isNew ? "nuovo" : "gia' visto") + ", misura di " + age + " s fa");
-        if (isNew) { Reading.record(data[0], data[1], data[2]); }
+        CampoLog.line((Reading.take(data) ? "nuovo" : "gia' visto") + ", misura di " + age + " s fa");
+    }
+}
+
+(:background)
+class CampoService extends System.ServiceDelegate {
+    static const QUIET_MS = 120000; // nei primi 2 minuti dall'accensione non si chiede niente
+
+    function initialize() { ServiceDelegate.initialize(); }
+
+    static function quiet() {
+        var up = System.getTimer();
+        return up >= 0 && up < QUIET_MS;
+    }
+
+    function onTemporalEvent() { Background.exit(turn()); }
+
+    // Prima si prenota il prossimo giro, poi si legge: se la lettura va storta il giro continua.
+    static function turn() {
+        var now = Time.now().value();
+        Reading.load();
+        if (!Giro.inUse(now)) { return null; }
+        Storage.setValue(Giro.COUNT, Giro.count() + 1);
+        Giro.arm(now);
+        if (quiet()) { return null; }
+        var data = Source.read();
+        if (Reading.take(data)) { Giro.arm(now); } // misura nuova: si va in passo con lei
+        return data;
     }
 }
