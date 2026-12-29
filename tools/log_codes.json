@@ -1130,6 +1130,14 @@
       ]
     ]
   },
+  "QF": {
+    "event": "BACKGROUND_OFF_SCHEDULE",
+    "variants": [
+      [
+        "clock"
+      ]
+    ]
+  },
   "QR": {
     "event": "BACKGROUND_RESULT",
     "variants": [

@@ -24,12 +24,13 @@ class ScoutBg {
     static const LEAD_S = 14;        // wake 14 s early: the watch starts the service 0 to 7 s late, and less than 7 s was never tried
     static const LATE_S = 3;         // more than 3 s late: wait for the next reading
     static const MARGIN_S = 10;      // tolerated delay of a wake-up
+    static const TAIL_S = 12;        // the sensor still answers up to this long after a reading
+    static const PHASE_OK_S = 43200; // after 12 hours without readings the sensor's timing is no longer reliable
     static const BOOT_SLACK_S = 120; // small clock corrections are not a restart
     static const ON_KEY = "bgOn";
     static const BOOT_KEY = "bgBoot";
     static const BLOCK_KEY = "bgBlocked";
     static const TRIES_KEY = "bgTries";
-    static const MODE_KEY = "bgMode";
     static var reader = null;
     static var fresh = false;
     static var woke = null; // time of this wake-up, when running as the service
@@ -165,6 +166,16 @@ class ScoutBg {
         arm();
     }
 
+    // Late wake-up, for example right after unplugging the cable: the sensor is asleep. Using Bluetooth now gives
+    // no reading, and if the app is opened at that moment the connection stays stuck (3 times out of 3 on a fenix 7).
+    static function offSchedule(at, entry) {
+        if (entry == null) { return false; }
+        var age = at - entry[ScoutReading.MEASURED];
+        if (age < 0 || age > PHASE_OK_S) { return false; }
+        var off = age % PERIOD_S;
+        return off > TAIL_S && off < PERIOD_S - LEAD_S - MARGIN_S;
+    }
+
     // ---- the service
     static function run() {
         woke = now();
@@ -174,6 +185,11 @@ class ScoutBg {
             return;
         }
         arm(); // before touching Bluetooth: if anything goes wrong the cycle goes on
+        if (offSchedule(woke, ScoutReading.reload())) {
+            ScoutLog.println("QF" + ScoutLog.clock());
+            Background.exit(null);
+            return;
+        }
         var tries = get(TRIES_KEY);
         tries = tries instanceof Lang.Number ? tries : 0;
         put(TRIES_KEY, tries + 1); // back to 0 when a reading succeeds
@@ -203,7 +219,6 @@ class ScoutBgReader extends Ble.BleDelegate {
     var sinceMs = 0;
     var missing05 = false;
     var via = "-";
-    var mode = 0;
     var device = null;
     var auth = null;
     var control = null;
@@ -242,10 +257,8 @@ class ScoutBgReader extends Ble.BleDelegate {
         if (step != S_LINK || device != null) { return; }
         if (status != Ble.STATUS_SUCCESS) { finish("profile-status:" + status); return; }
         try {
-            // Two ways, starting from the one that worked last time:
-            // 0 = pending connection to the bonded sensor; 1 = scan, as the app does.
-            var best = ScoutBg.get(ScoutBg.MODE_KEY);
-            mode = ((best instanceof Lang.Number ? best : 0) + tries) % 2;
+            // One way only: scan, as the app does. Waiting on a pending connection to the bonded sensor was removed:
+            // its first attempt failed 14 times out of 90, against 11 out of 301, and it could leave Bluetooth stuck.
             var held = paired();
             if (held != null) {
                 via = "paired";
@@ -253,15 +266,8 @@ class ScoutBgReader extends Ble.BleDelegate {
                 if (held.isConnected()) { onConnectedStateChanged(held, Ble.CONNECTION_STATE_CONNECTED); }
                 return;
             }
-            var known = mode == 0 ? bonded() : null;
-            if (known != null) {
-                via = "bond";
-                device = Ble.pairDevice(known);
-            }
-            if (device == null) {
-                via = "scan";
-                Ble.setScanState(Ble.SCAN_STATE_SCANNING);
-            }
+            via = "scan";
+            Ble.setScanState(Ble.SCAN_STATE_SCANNING);
         } catch (e) {
             finish("connect:" + e);
         }
@@ -276,15 +282,6 @@ class ScoutBgReader extends Ble.BleDelegate {
         var list = Ble.getPairedDevices();
         for (var d = list.next(); d != null; d = list.next()) {
             if (sameName((d as Ble.Device).getName())) { return d; }
-        }
-        return null;
-    }
-
-    function bonded() {
-        if (!(Ble has :getBondedDevices)) { return null; }
-        var list = Ble.getBondedDevices();
-        for (var r = list.next(); r != null; r = list.next()) {
-            if (sameName((r as Ble.ScanResult).getDeviceName())) { return r; }
         }
         return null;
     }
@@ -309,6 +306,7 @@ class ScoutBgReader extends Ble.BleDelegate {
             return;
         }
         if (step != S_LINK) { return; }
+        if (connected == null) { finish("gatt"); return; } // the link dropped while it was opening
         device = connected;
         try {
             var service = connected.getService(uuidService);
@@ -485,7 +483,6 @@ class ScoutBgReader extends Ble.BleDelegate {
         ScoutReading.record(raw & 0x0FFF, direction(raw & 0x0FFF, u16(b, 6)), u16(b, 6), age,
             rate > 127 ? rate - 256 : rate);
         ScoutBg.put(ScoutBg.TRIES_KEY, 0);
-        ScoutBg.put(ScoutBg.MODE_KEY, mode);
         ScoutBg.arm(); // with the time just measured: this also publishes the new number
         finish("ok:" + age + ":" + (ScoutComplication.lastResult.equals("error") ? "error" : "sent"));
     }

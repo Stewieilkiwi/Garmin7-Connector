@@ -123,6 +123,7 @@ Each compact record is `<milliseconds since previous line><two-character code><v
 | `QM` | `KEKS_AUTH_STATUS_MISSING` | note="05-missing"<br>note="05-lost-but-accepted"<br>note="05-late", status, bond |
 | `QN` | `SIGNATURE_PAIR_READY` | ok, elapsedMs, failure |
 | `QO` | `SIGNATURE_PAIR_USED` | ready |
+| `QF` | `BACKGROUND_OFF_SCHEDULE` | clock |
 | `QR` | `BACKGROUND_RESULT` | result, way, tries, missing05, ms<br>note="block", reason<br>note="register", error |
 | `QS` | `KEKS_LATE_WRITE_COMPLETION` | awaiting, isExtraData, status |
 | `QT` | `KEKS_ROUND_RETRY` | linkTries, pacing, statusAndRound<br>note="stop", linkTries |

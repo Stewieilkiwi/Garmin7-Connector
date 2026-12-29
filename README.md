@@ -95,6 +95,8 @@ The original input is not modified. Older long-format log lines and unrecognized
 
 Once the sensor is paired, the app can be closed. The watch wakes a small background service every five minutes, for up to 30 seconds. It logs in with the saved key, asks for the current reading, stores it and publishes it for watch faces. (Data fields are a special case: the Connect IQ compiler does not allow them the `ComplicationSubscriber` permission. An optional data field, and what it needs, is in [`campo-dati`](https://github.com/Stewieilkiwi/Garmin7-Connector/tree/main/campo-dati), in Italian.) The menu item **Read when closed** turns this on or off; it is on by default.
 
+The service looks for the sensor by scanning, as the app does, and only around the time of a reading: a late wake-up (for example right after unplugging the cable) leaves Bluetooth alone and waits for the next one.
+
 The service only uses the watch slot, never starts a new pairing and never sends session commands. It stops until the app is opened again after a rejected login, at the end of the sensor session, or when the watch has restarted. **So open the app once after every restart of the watch.**
 
 | Label | Value | Without a valid reading |
@@ -105,7 +107,7 @@ The service only uses the watch slot, never starts a new pairing and never sends
 
 A number is withdrawn at most 15 minutes after its measurement. Anything that shows it should also check `CGM Age`. Two watch faces that do so are on the [`main` branch](https://github.com/Stewieilkiwi/Garmin7-Connector/tree/main) (`quadrante-base`, `quadrante-petali`; guides in Italian).
 
-This service has been running on one fēnix 7 Solar since 24 December 2026 in a private build with the same service code. This public build compiles and passes the host tests, but it has not run on a watch yet.
+This service has been running on one fēnix 7 Solar since 24 December 2026, and in its present form since 27 December 2026, in a private build with the same reading steps. This public build compiles and passes the host tests, but it has not run on a watch yet.
 
 ## Sensor-name matching
 
