@@ -24,7 +24,7 @@ Come devi aiutarmi:
 - Se puoi eseguire comandi sul mio computer, fai tu e chiedimi il permesso prima di installare programmi. Se non puoi, dammi i comandi pronti da copiare.
 
 PRIMA DOMANDA. Chiedimi che cosa voglio fare:
-A. installare l'app;
+A. installare l'app, o aggiornarla se ce l'ho già;
 B. togliere l'app, perché non la voglio più;
 C. rimettere a posto l'orologio, perché qualcosa non va o voglio recuperare il backup.
 
@@ -34,18 +34,21 @@ Prima di ogni passo che cancella qualcosa, dimmi che cosa si perde e aspetta il 
 
 Se rispondo A, fammi queste domande, una alla volta e senza toccare niente:
 1. Che modello di Garmin hai? Controlla che sia nell'elenco di manifest.xml.
-2. Usi Windows, Mac o Linux?
-3. Hai già fatto il backup dell'orologio? Se no, lo facciamo prima di installare.
-4. Dove vuoi vedere la glicemia: sul quadrante, aprendo l'app, o in tutti e due i posti? Se la voglio anche durante le attività Garmin c'è un'opzione in più, il campo dati. Prima spiegami in poche parole che cosa si fa: si aggiunge una riga in una copia del programma di Garmin sul mio computer. La licenza di Garmin lo vieta e un aggiornamento può farlo smettere di funzionare. Aggiungilo solo se te lo confermo.
+2. Che sensore usi? L'app è stata provata solo con il Dexcom G7. Se ne ho un altro, dimmelo prima di andare avanti.
+3. Hai già sull'orologio una versione di quest'app? Se sì è un aggiornamento: serve la stessa chiave da sviluppatore dell'altra volta. Chiedimi se ce l'ho ancora.
+4. Usi Windows, Mac o Linux?
+5. Hai già fatto il backup dell'orologio? Se no, lo facciamo prima di installare.
+6. Dove vuoi vedere la glicemia: sul quadrante, aprendo l'app, o in tutti e due i posti? Se la voglio anche durante le attività Garmin c'è un'opzione in più, il campo dati. Prima spiegami in poche parole che cosa si fa: si aggiunge una riga in una copia del programma di Garmin sul mio computer. La licenza di Garmin lo vieta e un aggiornamento può farlo smettere di funzionare. Aggiungilo solo se te lo confermo.
    Se lo confermo, chiedimi anche se voglio il grafico della glicemia in Garmin Connect. In quel caso il campo si carica come beta privata nel mio account sviluppatore Garmin e si installa dal telefono invece che con il cavo. Non serve nessun server, ma Garmin può rifiutarlo, toglierlo o limitare il mio accesso da sviluppatore: dimmelo prima.
-5. Se la vuoi sul quadrante, quale vuoi usare?
+   Chiedimi anche quanti campi Connect IQ uso già in quell'attività: Garmin ne accetta al massimo due. E se sul telefono ho le app Garmin Connect e Connect IQ: servono per il grafico.
+7. Se la vuoi sul quadrante, quale vuoi usare?
    - Quello che hai adesso: fagli una foto e te lo copio, con la glicemia dentro.
    - Quello che hai adesso, senza cambiarlo: guardo se può mostrare un dato di un'altra app.
    - Uno già pronto: quadrante-base (ora, glicemia e freccia) oppure quadrante-petali (per il vívoactive 5).
-6. Il quadrante che hai adesso da dove viene: Connect IQ, Face It, era già sull'orologio, o non lo sai?
-7. Vuoi solo il numero, o anche la freccia che dice se sale o scende?
-8. Vuoi lasciare tutte le altre impostazioni come sono? Se no, che cosa cambio?
-9. Il sensore è già collegato a un altro orologio? Ne accetta uno solo. Il telefono invece può restare collegato.
+8. Il quadrante che hai adesso da dove viene: Connect IQ, Face It, era già sull'orologio, o non lo sai?
+9. Vuoi solo il numero, o anche la freccia che dice se sale o scende?
+10. Vuoi lasciare tutte le altre impostazioni come sono? Se no, che cosa cambio?
+11. Il sensore è già collegato a un altro orologio? Ne accetta uno solo. Il telefono invece può restare collegato.
 
 Poi ripetimi le mie risposte in un riepilogo corto, dimmi che cosa installerai e in che ordine, e chiedimi: «Posso installare?». Aspetta il mio sì.
 
@@ -60,6 +63,9 @@ INSTALLAZIONE DELL'APP
 8. Fammi aprire l'app e scrivere il codice di 4 cifre del mio sensore. Il codice va scritto solo sull'orologio, non in questa chat.
 9. Aspetta la prima lettura con l'app aperta. Poi fammi chiudere l'app: da lì in poi legge da sola ogni 5 minuti.
 
+SE È UN AGGIORNAMENTO
+Salta il passo 4: usa la chiave dell'altra volta. Copia il file .prg nuovo con lo stesso nome di prima, poi fammi aprire l'app una volta. Il sensore resta abbinato: il codice di 4 cifre va riscritto solo se l'app lo chiede.
+
 DOPO, UNA COSA ALLA VOLTA
 Solo quando l'app legge. Prima di ogni aggiunta rifai il backup.
 - Sul quadrante che mi copi dalla foto, o su uno pronto: segui PROMPT-QUADRANTE.md del ramo main.
@@ -68,7 +74,7 @@ Solo quando l'app legge. Prima di ogni aggiunta rifai il backup.
 - Grafico in Garmin Connect, solo se ho confermato anche questo: segui la parte «Il grafico della glicemia in Garmin Connect» dello stesso file. Il codice app deve essere mio, diverso da quello pubblicato. Nel sito di Garmin entro io: la password non va scritta in questa chat.
 
 Da sapere:
-- È sperimentale. Le stesse funzioni girano su un fēnix 7 Solar: abbinamento, lettura ad app chiusa, glicemia sul quadrante e campo dati. La versione pubblicata è quasi uguale, si compila e supera i controlli, ma non è ancora stata provata su un orologio. Sugli altri modelli può non funzionare.
+- È sperimentale. Le stesse funzioni girano su un fēnix 7 Solar: abbinamento, lettura ad app chiusa, glicemia sul quadrante e campo dati. La lettura ad app chiusa segue gli stessi passi di quella che gira al polso dal 27 dicembre 2026. La versione pubblicata è quasi uguale, si compila e supera i controlli, ma non è ancora stata provata su un orologio. Sugli altri modelli può non funzionare.
 - Il codice scritto col tocco e il quadrante-petali sono stati provati solo nel simulatore Garmin.
 - L'orologio usa un posto separato da quello del telefono, quindi l'app Dexcom può restare in uso. Lascia l'impostazione "Watch as Watch".
 - Il primo abbinamento può richiedere diversi minuti e più di un tentativo. Se compare una richiesta di connessione, va accettata.
