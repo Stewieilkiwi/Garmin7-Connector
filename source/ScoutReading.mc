@@ -44,6 +44,7 @@ class ScoutReading {
         var entry = [FORMAT, mgdl, trend, sequence, now - ageSeconds, now];
         if (!isValid(entry, now)) { return false; }
         ScoutRecent.add(mgdl, sequence, entry[MEASURED], rate);
+        ScoutHistory.add(mgdl, entry[MEASURED]);
         cached = entry;
         cacheLoaded = true;
         try {

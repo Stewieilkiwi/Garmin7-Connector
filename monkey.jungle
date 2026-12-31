@@ -4,3 +4,9 @@ base.resourcePath = resources
 round-390x390.resourcePath = $(round-390x390.resourcePath);resources-round-390x390
 round-416x416.resourcePath = $(round-416x416.resourcePath);resources-round-416x416
 round-454x454.resourcePath = $(round-454x454.resourcePath);resources-round-454x454
+
+# The history and sensor pages do not fit in the 128 KB of these watches.
+base.excludeAnnotations = noHistory
+instincte40mm.excludeAnnotations = withHistory
+instincte45mm.excludeAnnotations = withHistory
+instinct3solar45mm.excludeAnnotations = withHistory

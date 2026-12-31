@@ -39,6 +39,7 @@ class ScoutApp extends Application.AppBase {
         opened = true;
         ScoutLog.println("BV" + buildVersion());
         ScoutBg.onAppOpened();
+        ScoutHistory.seed(ScoutReading.nowEpoch());
         ScoutView.runCryptoSelfTest();
         ScoutView.loadSlotPolicy();
         ScoutView.loadTargetBinding();
@@ -63,16 +64,23 @@ class ScoutInputDelegate extends WatchUi.InputDelegate {
         InputDelegate.initialize();
     }
 
+    // A tap goes from the glucose to its history, and there to the next length.
+    function onTap(clickEvent) { return ScoutView.tap(); }
+
     function onKey(keyEvent) {
-        if (keyEvent.getKey() == WatchUi.KEY_ENTER || keyEvent.getKey() == WatchUi.KEY_MENU) { return openMenu(); }
-        if (keyEvent.getKey() == WatchUi.KEY_DOWN || keyEvent.getKey() == WatchUi.KEY_UP) {
-            return ScoutView.turnPage();
-        }
+        var key = keyEvent.getKey();
+        // BACK leaves the history first, and the app only from the other pages.
+        if (key == WatchUi.KEY_ESC) { return ScoutView.leaveHistory(); }
+        if (key == WatchUi.KEY_DOWN || key == WatchUi.KEY_UP) { return ScoutView.scrollKey(key == WatchUi.KEY_DOWN); }
+        // UP held down arrives as MENU: in the history it zooms in as well.
+        if (key == WatchUi.KEY_MENU && ScoutView.page == 2) { return ScoutView.scrollKey(false); }
+        if (key == WatchUi.KEY_ENTER || key == WatchUi.KEY_MENU) { return openMenu(); }
         return false;
     }
 
     function onSwipe(swipeEvent) {
         var direction = swipeEvent.getDirection();
+        if (direction == WatchUi.SWIPE_RIGHT) { return ScoutView.leaveHistory(); }
         return (direction == WatchUi.SWIPE_UP || direction == WatchUi.SWIPE_DOWN) && ScoutView.turnPage();
     }
 }
@@ -2011,6 +2019,7 @@ class ScoutView extends WatchUi.View {
         var changed = !code.equals(previous) || sessionTerminal;
         if (changed) {
             sessionTerminal = false;
+            ScoutSession.clear();
             sessionTerminalReason = "NONE";
             try { Application.Storage.deleteValue("savedAuthKeyHex"); } catch (e2) { }
             try { Application.Properties.setValue("savedAuthKeyHex", ""); } catch (e3) { }
@@ -3383,6 +3392,7 @@ class ScoutView extends WatchUi.View {
         }
 
         lastSensorClockSeconds = sensorClock;
+        ScoutSession.note(sensorClock, ScoutReading.nowEpoch());
         lastSensorClockAtMs = System.getTimer();
         noteDebug("BG " + (glucoseHasValue ? glucoseValue : -1) + " state " + algorithmState);
         WatchUi.requestUpdate();
@@ -3615,13 +3625,43 @@ class ScoutView extends WatchUi.View {
             ":" + (device != null && device.isConnected()));
     }
 
-    // Page 0 shows only the glucose number, as large as the screen allows. Page 1 shows everything else.
+    // Page 0 shows only the glucose number, as large as the screen allows. Page 1 shows the details,
+    // page 2 the history, page 3 how long the sensor lasts.
     static var page = 0;
     static var bigFont = null;
 
     static function turnPage() {
         if (!dashboardShown) { return false; }
-        page = page == 0 ? 1 : 0;
+        page = page == 0 ? 1 : (page == 1 && ScoutGraph.AVAILABLE ? 3 : 0);
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    static function showHistory() {
+        ScoutGraph.reset();
+        page = 2;
+        WatchUi.requestUpdate();
+    }
+
+    static function tap() {
+        if (!dashboardShown || !ScoutGraph.AVAILABLE) { return false; }
+        if (page == 2) { ScoutGraph.longer(); } else { showHistory(); }
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    // Keys: they zoom the history and turn the other pages.
+    static function scrollKey(down) {
+        if (page != 2) { return turnPage(); }
+        if (!dashboardShown) { return false; }
+        ScoutGraph.zoom(down);
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    static function leaveHistory() {
+        if (!dashboardShown || page != 2) { return false; }
+        page = 0;
         WatchUi.requestUpdate();
         return true;
     }
@@ -3630,7 +3670,11 @@ class ScoutView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        if (page == 0) {
+        if (page == 2) {
+            ScoutGraph.draw(dc, dc.getWidth(), dc.getHeight(), ScoutReading.nowEpoch());
+        } else if (page == 3) {
+            ScoutSensorPage.draw(dc, dc.getWidth(), dc.getHeight(), ScoutReading.nowEpoch());
+        } else if (page == 0) {
             drawBig(dc, dc.getWidth(), dc.getHeight());
         } else {
             drawDetails(dc, dc.getWidth(), dc.getHeight());

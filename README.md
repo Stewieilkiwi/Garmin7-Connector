@@ -8,6 +8,7 @@ This is a **community testing project**, not a medical device. It is not validat
 
 - **fēnix 7 (December 2026): working on one watch.** A fēnix 7 Sapphire Solar (firmware 28.08) paired directly with a Dexcom G7 in the watch slot (`03`) and showed repeated glucose readings. This was done with the local build this branch was cleaned from; this exact branch compiles and passes the host tests, but has not been run on a watch yet. Other models are untested.
 - **Touch watches without UP/DOWN keys (December 2026): checked in the simulator only.** On watches such as the vivoactive 5 the four digits of the pairing code are now typed on a number pad; before, they could not be changed at all. A long touch opens the menu and swipes scroll the lists. Watches with both touch and keys keep the usual code screen, which also accepts taps. No touch-only watch has been tried with a real sensor yet.
+- **History and sensor pages (31 December 2026): checked in the simulator only.** The same pages have been on the fēnix 7 mentioned above since 26 December, and the zoom with the keys since 30 December. The version in this branch passes its tests in the fēnix 7 simulator, but has not been run on a watch yet. The Instinct E and the Instinct 3 Solar 45 mm give an app only 128 KB: there the two pages are left out, because they ran out of memory in the simulator. Without them the app opens in the simulator as before.
 - Fresh KEKS pairing and authentication remain experimental.
 - **Timing evidence is from the private Scout physical-watch investigation, not a successful Connector pairing.** Scout builds 423/425 recorded prompt `0A 00` acknowledgements followed by round-1 payload delays around 3.3 seconds and link loss in `WAIT_ROUND2`. A later Scout-only temporary probe (build 428, diagnostic `watch-probe/2` policy) recorded a matched round-0 ACK and queued/issued the first round-1 payload write 54 ms after that ACK, but the link still dropped in `WAIT_ROUND2` at 7.449 seconds after connect. That trace does not confirm whether the full payload reached the sensor; proof verification, completed authentication, and valid glucose delivery were not established. It also does not prove the earlier delay is fixed. Connector carries the corresponding prepared-round and paced-response experiment, but its own physical-watch success has not been established. See the Scout [BLE handshake guide](https://github.com/miketosh/garmin7-scout/blob/main/docs/BLE_HANDSHAKE_FIELD_GUIDE.md) and [runtime timing report](https://github.com/miketosh/garmin7-scout/blob/main/docs/CONNECT_IQ_RUNTIME_CONSTRAINTS.md).
 - **Scout/Connector pacing divergence (2026-11-03):** Scout `main` iteration 72 disabled the round-1/2 CCCD keep-alive pacing (`paceRounds=false`); its current source chains no-response chunks on write callbacks and sends `0A n` after the final chunk callback. Connector's current `source/ScoutApp.mc` still has `paceRounds=true`, so it retains the earlier keep-alive-read/840 ms pacing path. The iteration-72 change has not yet been ported to Connector; this is a source-level difference, not evidence that either behavior succeeds on a real sensor. The Scout change is documented in its [runtime timing report §6.6](https://github.com/miketosh/garmin7-scout/blob/main/docs/CONNECT_IQ_RUNTIME_CONSTRAINTS.md#66-iteration-72-callback-chained-round-responses-pacing-disabled-2026-11-03).
@@ -15,6 +16,23 @@ This is a **community testing project**, not a medical device. It is not validat
 - Physical-watch testing is required. Please report exact watch model, app commit/build, and sanitized diagnostic details when asking for help.
 - Direct watch-to-sensor testing does not require xDrip. An optional phone bridge to an xDrip+ build with the Garmin watch module can set the collector mode, hand the watch a saved sensor key and receive its readings; see [docs/PHONE_BRIDGE.md](docs/PHONE_BRIDGE.md).
 - This public repository is separate from the author's private development repository. It excludes personal watch logs, private defaults, and automatic log uploading.
+
+## Screens
+
+- **Glucose**: only the number, as large as the screen allows.
+- **Details**: time of the last reading, trend, connection status, sensor name, battery.
+- **Sensor**: when it was started, when it ends, and the last moment with the 12 hours of grace. The dates come from the sensor itself, with the first reading. Written for the 10-day G7: with the 15-day one the end date would be wrong.
+- **History**: 3, 6, 12, 24 or 48 hours, with the lowest and the highest value. Dashed lines at 80 and 180 mg/dL; green below, yellow above (`LOW` and `HIGH` in `source/ScoutGraph.mc`). These are colours, not alarms. The history stays on the watch, in less than 3 KB, and grows from the first reading.
+
+| | Glucose, details, sensor | History |
+|---|---|---|
+| UP / DOWN | next page | fewer / more hours |
+| Tap | opens the history | next length, then back to 3 hours |
+| Swipe up / down | next page | back to the glucose |
+| BACK or swipe right | leaves the app | back to the glucose |
+| START or long touch | menu, with **History** in it | menu |
+
+On the Instinct E and the Instinct 3 Solar 45 mm there are only the first two pages.
 
 ## Before testing
 

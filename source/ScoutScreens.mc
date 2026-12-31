@@ -43,6 +43,7 @@ module ScoutScreens {
         var menu = new WatchUi.Menu2({ :title => "G7 Scout" });
         menu.addItem(new WatchUi.MenuItem("Pairing code", codeSubLabel(), :code, null));
         menu.addItem(new WatchUi.MenuItem("Read when closed", backgroundText(), :background, null));
+        if (ScoutGraph.AVAILABLE) { menu.addItem(new WatchUi.MenuItem("History", "3 to 48 hours", :history, null)); }
         menu.addItem(new WatchUi.MenuItem("Collector", ScoutCollector.label(), :collector, null));
         menu.addItem(new WatchUi.MenuItem("Status", null, :status, null));
         menu.addItem(new WatchUi.MenuItem("Debug info", null, :debug, null));
@@ -112,6 +113,9 @@ class ScoutMenuDelegate extends WatchUi.Menu2InputDelegate {
         } else if (id == :background) {
             ScoutBg.toggle();
             item.setSubLabel(ScoutScreens.backgroundText());
+        } else if (id == :history) {
+            ScoutView.showHistory();
+            ScoutScreens.closeAll();
         } else if (id == :collector) {
             ScoutCollector.toggle();
             item.setSubLabel(ScoutCollector.label());

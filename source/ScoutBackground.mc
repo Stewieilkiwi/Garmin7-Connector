@@ -462,6 +462,7 @@ class ScoutBgReader extends Ble.BleDelegate {
         next();
     }
 
+    static function u32(b, at) { return u16(b, at) | (u16(b, at + 2) << 16); }
     static function u16(b, at) { return (b[at] & 0xFF) | ((b[at + 1] & 0xFF) << 8); }
 
     function onGlucose(b) {
@@ -473,6 +474,7 @@ class ScoutBgReader extends Ble.BleDelegate {
             finish("session:" + state);
             return;
         }
+        ScoutSession.note(u32(b, 2), ScoutReading.nowEpoch());
         var age = u16(b, 10);
         var raw = u16(b, 12);
         if (state != 6 || raw == 0xFFFF || age > 900 || (b[18] & 0x10) != 0) {
