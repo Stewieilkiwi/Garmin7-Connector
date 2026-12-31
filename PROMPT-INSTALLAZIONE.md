@@ -76,6 +76,7 @@ Solo quando l'app legge. Prima di ogni aggiunta rifai il backup.
 Da sapere:
 - È sperimentale. Le stesse funzioni girano su un fēnix 7 Solar: abbinamento, lettura ad app chiusa, glicemia sul quadrante e campo dati. La lettura ad app chiusa segue gli stessi passi di quella che gira al polso dal 27 dicembre 2026. La versione pubblicata è quasi uguale, si compila e supera i controlli, ma non è ancora stata provata su un orologio. Sugli altri modelli può non funzionare.
 - Il codice scritto col tocco e il quadrante-petali sono stati provati solo nel simulatore Garmin.
+- Dal 31 dicembre 2026 l'app ha anche lo storico (3, 6, 12, 24 o 48 ore) e la pagina con la durata del sensore. Per lo storico tocca lo schermo, oppure apri il menu e scegli "History". Con i tasti SU e GIÙ cambi le ore, con BACK torni al numero. Anche queste pagine, nella versione pubblicata, sono state provate solo nel simulatore. Su Instinct E e Instinct 3 Solar 45 mm non ci sono, perché la memoria non basta.
 - L'orologio usa un posto separato da quello del telefono, quindi l'app Dexcom può restare in uso. Lascia l'impostazione "Watch as Watch".
 - Il primo abbinamento può richiedere diversi minuti e più di un tentativo. Se compare una richiesta di connessione, va accettata.
 - Dopo ogni riavvio dell'orologio bisogna aprire l'app una volta, poi riprende a leggere da chiusa.
