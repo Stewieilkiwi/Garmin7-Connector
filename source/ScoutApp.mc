@@ -64,13 +64,13 @@ class ScoutInputDelegate extends WatchUi.InputDelegate {
         InputDelegate.initialize();
     }
 
-    // A tap goes from the glucose to its history, and there to the next length.
+    // A tap goes from home to the history, and there to the next length. From the other pages it goes home.
     function onTap(clickEvent) { return ScoutView.tap(); }
 
     function onKey(keyEvent) {
         var key = keyEvent.getKey();
-        // BACK leaves the history first, and the app only from the other pages.
-        if (key == WatchUi.KEY_ESC) { return ScoutView.leaveHistory(); }
+        // BACK goes home from any other page, and leaves the app only from home.
+        if (key == WatchUi.KEY_ESC) { return ScoutView.goHome(); }
         if (key == WatchUi.KEY_DOWN || key == WatchUi.KEY_UP) { return ScoutView.scrollKey(key == WatchUi.KEY_DOWN); }
         // UP held down arrives as MENU: in the history it zooms in as well.
         if (key == WatchUi.KEY_MENU && ScoutView.page == 2) { return ScoutView.scrollKey(false); }
@@ -80,8 +80,9 @@ class ScoutInputDelegate extends WatchUi.InputDelegate {
 
     function onSwipe(swipeEvent) {
         var direction = swipeEvent.getDirection();
-        if (direction == WatchUi.SWIPE_RIGHT) { return ScoutView.leaveHistory(); }
-        return (direction == WatchUi.SWIPE_UP || direction == WatchUi.SWIPE_DOWN) && ScoutView.turnPage();
+        if (direction == WatchUi.SWIPE_RIGHT) { return ScoutView.goHome(); }
+        if (direction != WatchUi.SWIPE_UP && direction != WatchUi.SWIPE_DOWN) { return false; }
+        return ScoutView.page == 2 ? ScoutView.goHome() : ScoutView.turnPage(direction == WatchUi.SWIPE_UP);
     }
 }
 
@@ -3625,16 +3626,30 @@ class ScoutView extends WatchUi.View {
             ":" + (device != null && device.isConnected()));
     }
 
-    // Page 0 shows only the glucose number, as large as the screen allows. Page 1 shows the details,
-    // page 2 the history, page 3 how long the sensor lasts.
+    // Page 0 is home (ScoutHome). Page 1 shows the details (menu, For experts), page 2 the history, page 3 how long the
+    // sensor lasts. From home DOWN opens the history and UP the sensor; any key goes back home from the sensor and the
+    // details; in the history the keys zoom. The 128 KB watches only have home and details.
     static var page = 0;
     static var bigFont = null;
 
-    static function turnPage() {
+    static function turnPage(down) {
         if (!dashboardShown) { return false; }
-        page = page == 0 ? 1 : (page == 1 && ScoutGraph.AVAILABLE ? 3 : 0);
+        if (page != 0) {
+            page = 0;
+        } else if (!ScoutGraph.AVAILABLE) {
+            page = 1;
+        } else if (down) {
+            showHistory();
+        } else {
+            page = 3;
+        }
         WatchUi.requestUpdate();
         return true;
+    }
+
+    static function showPage(which) {
+        page = which;
+        WatchUi.requestUpdate();
     }
 
     static function showHistory() {
@@ -3644,23 +3659,23 @@ class ScoutView extends WatchUi.View {
     }
 
     static function tap() {
-        if (!dashboardShown || !ScoutGraph.AVAILABLE) { return false; }
-        if (page == 2) { ScoutGraph.longer(); } else { showHistory(); }
+        if (!dashboardShown || (page == 0 && !ScoutGraph.AVAILABLE)) { return false; }
+        if (page == 2) { ScoutGraph.longer(); } else if (page == 0) { showHistory(); } else { page = 0; }
         WatchUi.requestUpdate();
         return true;
     }
 
     // Keys: they zoom the history and turn the other pages.
     static function scrollKey(down) {
-        if (page != 2) { return turnPage(); }
+        if (page != 2) { return turnPage(down); }
         if (!dashboardShown) { return false; }
         ScoutGraph.zoom(down);
         WatchUi.requestUpdate();
         return true;
     }
 
-    static function leaveHistory() {
-        if (!dashboardShown || page != 2) { return false; }
+    static function goHome() {
+        if (!dashboardShown || page == 0) { return false; }
         page = 0;
         WatchUi.requestUpdate();
         return true;
@@ -3675,7 +3690,7 @@ class ScoutView extends WatchUi.View {
         } else if (page == 3) {
             ScoutSensorPage.draw(dc, dc.getWidth(), dc.getHeight(), ScoutReading.nowEpoch());
         } else if (page == 0) {
-            drawBig(dc, dc.getWidth(), dc.getHeight());
+            ScoutHome.draw(self, dc, dc.getWidth(), dc.getHeight());
         } else {
             drawDetails(dc, dc.getWidth(), dc.getHeight());
         }
@@ -3699,6 +3714,7 @@ class ScoutView extends WatchUi.View {
         return best;
     }
 
+    // Only the number, or the dashes with what the app is doing.
     function drawBig(dc, w, h) {
         if (bigFont == null) { bigFont = pickBigFont(dc); }
         var showValue = hasCurrentGlucose();

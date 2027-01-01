@@ -6,7 +6,7 @@ using Toybox.System;
 using Toybox.WatchUi;
 
 module ScoutScreens {
-    const IDLE_MS = 10000;
+    const IDLE_MS = 30000;   // with 10 s the menu closed while one was still reading it
     var depth = 0;
     var closer = null;
 
@@ -24,6 +24,7 @@ module ScoutScreens {
     function back() {
         if (depth > 0) { depth -= 1; }
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
+        if (depth == 0) { ScoutClock.get().cancel("screensIdle"); }
     }
 
     function closeAll() {
@@ -41,20 +42,30 @@ module ScoutScreens {
 
     function pushMenu() {
         var menu = new WatchUi.Menu2({ :title => "G7 Scout" });
+        if (ScoutGraph.AVAILABLE) {
+            menu.addItem(new WatchUi.MenuItem("History", "3 to 48 hours", :history, null));
+            menu.addItem(new WatchUi.MenuItem("Sensor", ScoutSensorPage.menuText(ScoutSession.start()), :sensor, null));
+        }
         menu.addItem(new WatchUi.MenuItem("Pairing code", codeSubLabel(), :code, null));
         menu.addItem(new WatchUi.MenuItem("Read when closed", backgroundText(), :background, null));
-        if (ScoutGraph.AVAILABLE) { menu.addItem(new WatchUi.MenuItem("History", "3 to 48 hours", :history, null)); }
+        menu.addItem(new WatchUi.MenuItem("For experts", "details and log", :expert, null));
+        push(menu, new ScoutMenuDelegate(), WatchUi.SLIDE_UP);
+    }
+
+    function pushExpert() {
+        var menu = new WatchUi.Menu2({ :title => "For experts" });
+        menu.addItem(new WatchUi.MenuItem("Details", "state of the reading", :details, null));
         menu.addItem(new WatchUi.MenuItem("Collector", ScoutCollector.label(), :collector, null));
         menu.addItem(new WatchUi.MenuItem("Status", null, :status, null));
         menu.addItem(new WatchUi.MenuItem("Debug info", null, :debug, null));
-        push(menu, new ScoutMenuDelegate(), WatchUi.SLIDE_UP);
+        push(menu, new ScoutMenuDelegate(), WatchUi.SLIDE_LEFT);
     }
 
     function backgroundText() { return ScoutBg.isOn() ? "on" : "off"; }
 
     function codeSubLabel() {
         var code = ScoutView.getConfiguredPairingCode();
-        if (!ScoutView.isUsablePairingCode(code)) { return code + " (pairing off)"; }
+        if (!ScoutView.isUsablePairingCode(code)) { return code + " (enter it here)"; }
         return code + (ScoutView.pairingCodeStored ? "" : " (default)");
     }
 
@@ -105,6 +116,8 @@ class ScoutMenuDelegate extends WatchUi.Menu2InputDelegate {
         Menu2InputDelegate.initialize();
     }
 
+    function onBack() { ScoutScreens.back(); }
+
     function onSelect(item) {
         ScoutScreens.touch();
         var id = item.getId();
@@ -115,6 +128,14 @@ class ScoutMenuDelegate extends WatchUi.Menu2InputDelegate {
             item.setSubLabel(ScoutScreens.backgroundText());
         } else if (id == :history) {
             ScoutView.showHistory();
+            ScoutScreens.closeAll();
+        } else if (id == :sensor) {
+            ScoutView.showPage(3);
+            ScoutScreens.closeAll();
+        } else if (id == :expert) {
+            ScoutScreens.pushExpert();
+        } else if (id == :details) {
+            ScoutView.showPage(1);
             ScoutScreens.closeAll();
         } else if (id == :collector) {
             ScoutCollector.toggle();
@@ -178,6 +199,9 @@ class ScoutCodeView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
         dc.drawText(w / 2, h * 0.12, Graphics.FONT_TINY, "PAIRING CODE", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2, h * 0.215, Graphics.FONT_XTINY, "the one on the applicator", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
 
         var boxW = w * 0.13;
         var gap = w * 0.025;
@@ -208,9 +232,11 @@ class ScoutCodeView extends WatchUi.View {
         drawEnterArrow(dc, x + arrowW / 2, cy, arrowW * 0.35, focus == FOCUS_SAVE);
         dc.setPenWidth(1);
 
-        var hint = focus == FOCUS_CANCEL ? "START cancels" : "UP/DOWN change";
+        var hint = focus == FOCUS_CANCEL ? "START cancels" : "UP/DOWN change the digit";
         if (focus == FOCUS_SAVE) {
             hint = ScoutView.isUsablePairingCode(code()) ? "START saves" : "saves: pairing off";
+        } else if (focus == 4) {
+            hint = "START goes on";
         }
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         dc.drawText(w / 2, h * 0.78, Graphics.FONT_XTINY, hint, Graphics.TEXT_JUSTIFY_CENTER);

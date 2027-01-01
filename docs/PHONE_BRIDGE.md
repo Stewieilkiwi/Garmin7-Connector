@@ -4,7 +4,7 @@ The watch connects to the G7 directly; no phone app is needed for that. The **Co
 
 ## Collector modes
 
-The G7 serves one client per slot: slot `02` (the phone/app slot) and slot `03` (the watch slot). Two clients on the same slot would compete, so the mode fixes who uses which slot. In the watch menu, **Collector** moves to the next mode on each press.
+The G7 serves one client per slot: slot `02` (the phone/app slot) and slot `03` (the watch slot). Two clients on the same slot would compete, so the mode fixes who uses which slot. In the watch menu, under **For experts**, **Collector** moves to the next mode on each press.
 
 | Mode | Watch | Phone (xDrip) | Slot the watch asks for |
 |---|---|---|---|

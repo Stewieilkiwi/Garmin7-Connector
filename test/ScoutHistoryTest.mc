@@ -72,16 +72,20 @@ function testHistoryPageOpensZoomsAndCloses(logger) {
     ScoutHistoryTestUtil.clean();
     ScoutView.dashboardShown = true;
     ScoutView.page = 0;
-    var ok = !ScoutView.leaveHistory() && ScoutView.tap() && ScoutView.page == 2;
+    var ok = !ScoutView.goHome() && ScoutView.tap() && ScoutView.page == 2;
     ScoutView.scrollKey(true);
     ok = ok && ScoutGraph.span == 1 && ScoutView.page == 2;
-    ok = ok && ScoutView.leaveHistory() && ScoutView.page == 0;
-    ScoutView.scrollKey(true);
-    ok = ok && ScoutView.page == 1;
-    ScoutView.scrollKey(true);
+    ok = ok && ScoutView.goHome() && ScoutView.page == 0;
+    ScoutView.scrollKey(true);                    // DOWN from home: the history, from 3 hours again
+    ok = ok && ScoutView.page == 2 && ScoutGraph.span == 0 && ScoutView.goHome();
+    ScoutView.scrollKey(false);                   // UP from home: the sensor, then any key goes home
     ok = ok && ScoutView.page == 3;
-    ScoutView.scrollKey(true);
+    ScoutView.scrollKey(false);
     ok = ok && ScoutView.page == 0;
+    ScoutView.showPage(1);                        // the details: BACK and a tap go home, the app stays open
+    ok = ok && ScoutView.goHome() && ScoutView.page == 0;
+    ScoutView.showPage(1);
+    ok = ok && ScoutView.tap() && ScoutView.page == 0;
     ScoutView.dashboardShown = false;
     return ok && !ScoutView.tap() && !ScoutView.scrollKey(true);
 }
@@ -100,6 +104,33 @@ function testSensorDatesComeFromItsClock(logger) {
     ok = ok && ScoutSensorPage.left(begin, end - 90000).equals("1 d 1 h left") &&
         ScoutSensorPage.left(begin, end).equals("grace 12 h 0 min") &&
         ScoutSensorPage.left(begin, end + ScoutSession.GRACE_S).equals("ended");
+    ok = ok && ScoutSensorPage.warning(null, now).equals("") && ScoutSensorPage.warning(begin, end - 86401).equals("") &&
+        ScoutSensorPage.warning(begin, end - 9 * 3600).equals("sensor ends in 9 h") &&
+        ScoutSensorPage.warning(begin, end - 61).equals("sensor ends in 2 min") &&
+        ScoutSensorPage.warning(begin, end).equals("ended, 12 h of grace") &&
+        ScoutSensorPage.warning(begin, end + ScoutSession.GRACE_S).equals("sensor ended");
     ScoutHistoryTestUtil.clean();
     return ok && ScoutSession.start() == null;
+}
+
+// The arrow shows only the trend of the number on the screen: with another reading, or without a trend, there is none.
+(:test, :withHistory)
+function testHomeArrowBelongsToTheNumber(logger) {
+    var sequence = ScoutView.glucoseSequence;
+    var rates = [-25, -12, 0, 12, 25];
+    var ok = true;
+    for (var i = 0; i < rates.size(); i += 1) {
+        Application.Storage.deleteValue(ScoutRecent.KEY);
+        ScoutReading.clear();
+        ScoutReading.record(120, 0, 500 + i, 0, rates[i]);
+        ScoutView.glucoseSequence = 500 + i;
+        ok = ok && ScoutHome.trendLevel() == i - 2;
+    }
+    ScoutView.glucoseSequence = 499;
+    ok = ok && ScoutHome.trendLevel() == null;
+    Application.Storage.deleteValue(ScoutRecent.KEY);
+    ScoutReading.clear();
+    ok = ok && ScoutHome.trendLevel() == null;
+    ScoutView.glucoseSequence = sequence;
+    return ok && ScoutHome.ageText(-1).equals("") && ScoutHome.ageText(59).equals("now") && ScoutHome.ageText(300).equals("5 min ago");
 }

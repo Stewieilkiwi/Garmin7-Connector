@@ -8,6 +8,7 @@ This is a **community testing project**, not a medical device. It is not validat
 
 - **fēnix 7 (December 2026): working on one watch.** A fēnix 7 Sapphire Solar (firmware 28.08) paired directly with a Dexcom G7 in the watch slot (`03`) and showed repeated glucose readings. This was done with the local build this branch was cleaned from; this exact branch compiles and passes the host tests, but has not been run on a watch yet. Other models are untested.
 - **Touch watches without UP/DOWN keys (December 2026): checked in the simulator only.** On watches such as the vivoactive 5 the four digits of the pairing code are now typed on a number pad; before, they could not be changed at all. A long touch opens the menu and swipes scroll the lists. Watches with both touch and keys keep the usual code screen, which also accepts taps. No touch-only watch has been tried with a real sensor yet.
+- **Home page with arrow and last 3 hours, shorter menu (1 January 2027): checked in the simulator only.** The same screens, in Italian, have been on the fēnix 7 mentioned above since 31 December. Only the screens changed: pairing, reading the sensor and the background service are the same as before.
 - **History and sensor pages (31 December 2026): checked in the simulator only.** The same pages have been on the fēnix 7 mentioned above since 26 December, and the zoom with the keys since 30 December. The version in this branch passes its tests in the fēnix 7 simulator, but has not been run on a watch yet. The Instinct E and the Instinct 3 Solar 45 mm give an app only 128 KB: there the two pages are left out, because they ran out of memory in the simulator. Without them the app opens in the simulator as before.
 - Fresh KEKS pairing and authentication remain experimental.
 - **Timing evidence is from the private Scout physical-watch investigation, not a successful Connector pairing.** Scout builds 423/425 recorded prompt `0A 00` acknowledgements followed by round-1 payload delays around 3.3 seconds and link loss in `WAIT_ROUND2`. A later Scout-only temporary probe (build 428, diagnostic `watch-probe/2` policy) recorded a matched round-0 ACK and queued/issued the first round-1 payload write 54 ms after that ACK, but the link still dropped in `WAIT_ROUND2` at 7.449 seconds after connect. That trace does not confirm whether the full payload reached the sensor; proof verification, completed authentication, and valid glucose delivery were not established. It also does not prove the earlier delay is fixed. Connector carries the corresponding prepared-round and paced-response experiment, but its own physical-watch success has not been established. See the Scout [BLE handshake guide](https://github.com/miketosh/garmin7-scout/blob/main/docs/BLE_HANDSHAKE_FIELD_GUIDE.md) and [runtime timing report](https://github.com/miketosh/garmin7-scout/blob/main/docs/CONNECT_IQ_RUNTIME_CONSTRAINTS.md).
@@ -17,22 +18,42 @@ This is a **community testing project**, not a medical device. It is not validat
 - Direct watch-to-sensor testing does not require xDrip. An optional phone bridge to an xDrip+ build with the Garmin watch module can set the collector mode, hand the watch a saved sensor key and receive its readings; see [docs/PHONE_BRIDGE.md](docs/PHONE_BRIDGE.md).
 - This public repository is separate from the author's private development repository. It excludes personal watch logs, private defaults, and automatic log uploading.
 
+## How it works
+
+```mermaid
+flowchart LR
+    S["Dexcom G7 sensor"] -- "Bluetooth, every 5 minutes" --> A["G7 Scout on the watch<br/>open, or its background service"]
+    A --> M["Watch storage<br/>last reading, history, sensor dates"]
+    M --> V["Screens of the app"]
+    A -- "complications G7, CGM, CGM Age" --> Q["Watch faces"]
+    A -- "same complications" --> D["Optional data field"]
+    D --> F["Activity file,<br/>chart in Garmin Connect"]
+    P["Phone app or receiver"] -. "its own slot" .- S
+```
+
+Everything stays between the sensor and the watch: no server, no Internet and no phone are needed. The phone app keeps its own connection to the sensor.
+
 ## Screens
 
-- **Glucose**: only the number, as large as the screen allows.
-- **Details**: time of the last reading, trend, connection status, sensor name, battery.
+![Home, history, sensor page and the last day of a sensor, in the simulator with made-up numbers](docs/screens.png)
+
+- **Home**: the number with its trend arrow, how old it is and the last 3 hours. On the last day of the sensor it also says how long is left.
+- **Details** (menu, **For experts**): time of the last reading, trend, connection status, sensor name, battery.
 - **Sensor**: when it was started, when it ends, and the last moment with the 12 hours of grace. The dates come from the sensor itself, with the first reading. Written for the 10-day G7: with the 15-day one the end date would be wrong.
 - **History**: 3, 6, 12, 24 or 48 hours, with the lowest and the highest value. Dashed lines at 80 and 180 mg/dL; green below, yellow above (`LOW` and `HIGH` in `source/ScoutGraph.mc`). These are colours, not alarms. The history stays on the watch, in less than 3 KB, and grows from the first reading.
 
-| | Glucose, details, sensor | History |
-|---|---|---|
-| UP / DOWN | next page | fewer / more hours |
-| Tap | opens the history | next length, then back to 3 hours |
-| Swipe up / down | next page | back to the glucose |
-| BACK or swipe right | leaves the app | back to the glucose |
-| START or long touch | menu, with **History** in it | menu |
+| | Home | History | Sensor, details |
+|---|---|---|---|
+| UP | sensor | fewer hours | home |
+| DOWN | history | more hours | home |
+| Tap | history | next length, then back to 3 hours | home |
+| Swipe up / down | history / sensor | home | home |
+| BACK or swipe right | leaves the app | home | home |
+| START or long touch | menu | menu | menu |
 
-On the Instinct E and the Instinct 3 Solar 45 mm there are only the first two pages.
+The menu has **History**, **Sensor**, **Pairing code**, **Read when closed** and **For experts** (details, collector, status, debug info).
+
+On the Instinct E and the Instinct 3 Solar 45 mm home shows only the number, and UP and DOWN go to the details and back.
 
 ## Before testing
 
@@ -42,7 +63,7 @@ Back up the watch first; [docs/RESTORE.md](docs/RESTORE.md) explains how, and ho
 2. Build the app using the Garmin Connect IQ SDK and your own developer signing key.
 3. Install it using Garmin's supported developer workflow.
 4. Open the app and enter **your own sensor's four-digit pairing code** in the pairing-code menu. The default is `----`, which disables collection entirely: the app does not scan or connect, including when a sensor identity or saved key was learned previously.
-5. Check **Collector** in the menu: the default *Watch as Watch* asks the sensor for its watch slot (`03`), which can coexist with a phone app on slot `02`. *Watch as App* uses slot `02` and must not share it with a phone app; *None* and *Phone as App* keep the watch off. See [docs/PHONE_BRIDGE.md](docs/PHONE_BRIDGE.md).
+5. Check **Collector** in the menu, under **For experts**: the default *Watch as Watch* asks the sensor for its watch slot (`03`), which can coexist with a phone app on slot `02`. *Watch as App* uses slot `02` and must not share it with a phone app; *None* and *Phone as App* keep the watch off. See [docs/PHONE_BRIDGE.md](docs/PHONE_BRIDGE.md).
 6. Keep your normal CGM and pump workflows available. This experiment is not a reliable glucose source.
 7. Capture the watch's Connect IQ log locally if a test fails. Review it before sharing; remove personal identifiers, any glucose values you do not want to disclose, and credentials or pairing material.
 
@@ -124,6 +145,8 @@ The service only uses the watch slot, never starts a new pairing and never sends
 | `CGM Age` | time of the measurement, in seconds since 1970 | `-1` |
 
 A number is withdrawn at most 15 minutes after its measurement. Anything that shows it should also check `CGM Age`. Two watch faces that do so are on the [`main` branch](https://github.com/Stewieilkiwi/Garmin7-Connector/tree/main) (`quadrante-base`, `quadrante-petali`; guides in Italian).
+
+**Battery.** On one fēnix 7 Solar, with the app closed and the service on, the whole watch used 0.64% per hour during one night and 0.42% during the next (24 to 26 December 2026). The radio is on for about 20 seconds every 5 minutes. It was never measured with the service off, so how much of this is due to the app is not known.
 
 This service has been running on one fēnix 7 Solar since 24 December 2026, and in its present form since 27 December 2026, in a private build with the same reading steps. This public build compiles and passes the host tests, but it has not run on a watch yet.
 

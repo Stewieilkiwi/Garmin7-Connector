@@ -10,6 +10,7 @@ class ScoutHistory {
 class ScoutSession {
     static function note(clockSeconds, now) { }
     static function clear() { }
+    static function start() { return null; }
 }
 
 (:noHistory)
@@ -24,4 +25,10 @@ class ScoutGraph {
 (:noHistory)
 class ScoutSensorPage {
     static function draw(dc, w, h, now) { }
+    static function menuText(begin) { return ""; }
+}
+
+(:noHistory)
+class ScoutHome {
+    static function draw(view, dc, w, h) { view.drawBig(dc, w, h); }
 }

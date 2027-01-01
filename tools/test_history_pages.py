@@ -43,6 +43,11 @@ class HistoryPagesTests(unittest.TestCase):
             self.assertNotIn("println", text)
 
 
+    def test_home_hides_an_old_number_before_drawing_anything_else(self):
+        home = source("ScoutHome").split("static function draw(view")[1].split("static function pickFont")[0]
+        self.assertLess(home.index("!ScoutView.hasCurrentGlucose()"), home.index("ScoutView.glucoseValue"))
+        self.assertNotIn("ScoutLog", source("ScoutHome"))
+
     def test_small_watches_leave_the_pages_out(self):
         # With 128 KB for the app, the history and sensor pages ran out of memory at start in the simulator.
         jungle = (ROOT / "monkey.jungle").read_text(encoding="utf-8")
@@ -53,7 +58,7 @@ class HistoryPagesTests(unittest.TestCase):
     def test_the_empty_classes_answer_every_call(self):
         empty = source("ScoutHistoryNone")
         others = "".join(source(n) for n in ("ScoutApp", "ScoutReading", "ScoutBackground", "ScoutScreens"))
-        for name in ("ScoutHistory", "ScoutSession", "ScoutGraph", "ScoutSensorPage"):
+        for name in ("ScoutHistory", "ScoutSession", "ScoutGraph", "ScoutSensorPage", "ScoutHome"):
             body = empty.split(f"class {name} {{")[1].split("\n}")[0]
             for member in set(re.findall(rf"\b{name}\.(\w+)", others)):
                 self.assertRegex(body, rf"\b{member}\b", f"{name}.{member}")

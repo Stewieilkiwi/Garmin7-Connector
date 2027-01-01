@@ -56,6 +56,24 @@ class ScoutSensorPage {
         return now < last ? "grace " + length(last - now) : "ended";
     }
 
+    // For the home page, from the last day on: how long is left. Empty before that, or while the dates are not known.
+    static function warning(begin, now) {
+        if (begin == null) { return ""; }
+        var end = begin + ScoutSession.LIFE_S;
+        if (now < end - 86400) { return ""; }
+        if (now < end) { return "sensor ends in " + short(end - now); }
+        var last = end + ScoutSession.GRACE_S;
+        return now < last ? "ended, " + short(last - now) + " of grace" : "sensor ended";
+    }
+
+    static function short(seconds) {
+        return seconds >= 3600 ? seconds / 3600 + " h" : (seconds + 59) / 60 + " min";
+    }
+
+    static function menuText(begin) {
+        return begin == null ? "dates not known yet" : "ends " + when(begin + ScoutSession.LIFE_S);
+    }
+
     static function draw(dc, w, h, now) {
         var middle = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         dc.drawText(w / 2, h * 0.13, Graphics.FONT_SMALL, "Sensor", middle);
